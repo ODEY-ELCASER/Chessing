@@ -1,0 +1,33 @@
+{
+  "name": "chessing",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Chessing - Real-time 3D online chess platform (monorepo)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @chessing/shared",
+    "dev:backend": "npm run dev -w @chessing/backend",
+    "dev:frontend": "npm run dev -w @chessing/frontend",
+    "build:backend": "npm run build:shared && npm run db:generate -w @chessing/backend && npm run build -w @chessing/backend",
+    "build:frontend": "npm run build:shared && npm run build -w @chessing/frontend",
+    "test:backend": "npm run test -w @chessing/backend",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,json}\" \"packages/**/*.{ts,json}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,json}\" \"packages/**/*.{ts,json}\"",
+    "postinstall": "prisma skills sync || exit 0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "prisma": "^8.0.0-rc.36",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@supabase/server": "^1.10.0"
+  }
+}

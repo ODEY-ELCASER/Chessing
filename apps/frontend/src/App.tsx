@@ -1,0 +1,305 @@
+import { useEffect, useState } from 'react';
+import type { GameReviewDTO, HealthResponse, ThemeId, UserProfileDTO } from '@chessing/shared';
+import { LogOut, Radio, Wifi, WifiOff } from 'lucide-react';
+import { AuthScreen } from './components/AuthScreen.tsx';
+import { CrossedPawnsLogo } from './components/CrossedPawnsLogo.tsx';
+import { GameReviewPage } from './components/GameReviewPage.tsx';
+import { GameRoomPage } from './components/GameRoomPage.tsx';
+import { HomePage } from './components/HomePage.tsx';
+import { LeaderboardPage } from './components/LeaderboardPage.tsx';
+import { LobbyPage } from './components/LobbyPage.tsx';
+import { PracticePage } from './components/PracticePage.tsx';
+import { ProfilePage } from './components/ProfilePage.tsx';
+import { SplashScreen } from './components/SplashScreen.tsx';
+import { fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
+import { connectSocket, type TypedClientSocket } from './lib/socket.ts';
+import { supabase } from './lib/supabase.ts';
+import { THEMES } from './lib/theme.ts';
+
+type PageView = 'home' | 'lobby' | 'leaderboard' | 'profile' | 'practice';
+
+export function App() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [page, setPage] = useState<PageView>('home');
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [profile, setProfile] = useState<UserProfileDTO | null>(null);
+  const [socket, setSocket] = useState<TypedClientSocket | null>(null);
+  const [socketReady, setSocketReady] = useState(false);
+  const [profileUsername, setProfileUsername] = useState<string | null>(null);
+  const [activeMatch, setActiveMatch] = useState<{ gameId: string; color: 'w' | 'b' } | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<{
+    gameId?: string;
+    initialReview?: GameReviewDTO;
+  } | null>(null);
+  const [themeId, setThemeId] = useState<ThemeId>(() => {
+    const saved = localStorage.getItem('chessing_theme') as ThemeId | null;
+    return saved && saved in THEMES ? saved : 'grayish-black';
+  });
+
+  const theme = THEMES[themeId];
+
+  useEffect(() => {
+    let active = true;
+    fetchHealth()
+      .then((data) => {
+        if (active) setHealth(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    const handleSession = async (token: string | undefined, usernameMeta?: string) => {
+      setAccessToken(token ?? null);
+      if (!token) {
+        setProfile(null);
+        return;
+      }
+      try {
+        const synced = await syncProfile(
+          token,
+          usernameMeta ? { username: usernameMeta } : {},
+        );
+        setProfile(synced);
+        if (synced.theme && synced.theme in THEMES) {
+          setThemeId(synced.theme);
+          localStorage.setItem('chessing_theme', synced.theme);
+        }
+      } catch {
+        // Keep UI responsive
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      const metaUsername = data.session?.user.user_metadata?.username as string | undefined;
+      void handleSession(data.session?.access_token, metaUsername);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const metaUsername = session?.user.user_metadata?.username as string | undefined;
+      void handleSession(session?.access_token, metaUsername);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) {
+      setSocket(null);
+      setSocketReady(false);
+      return;
+    }
+
+    const s = connectSocket(accessToken);
+    setSocket(s);
+    s.on('session:ready', () => setSocketReady(true));
+    s.on('disconnect', () => setSocketReady(false));
+    s.on('connect_error', () => setSocketReady(false));
+    s.on('queue:matched', ({ gameId, color }) => {
+      setActiveMatch({ gameId, color });
+    });
+
+    return () => {
+      s.disconnect();
+      setSocket(null);
+      setSocketReady(false);
+    };
+  }, [accessToken]);
+
+  async function handleSelectTheme(nextTheme: ThemeId) {
+    setThemeId(nextTheme);
+    localStorage.setItem('chessing_theme', nextTheme);
+    if (accessToken) {
+      try {
+        const updated = await updateSettings(accessToken, { theme: nextTheme });
+        setProfile(updated);
+      } catch {
+        // Local theme already updated
+      }
+    }
+  }
+
+  async function handleSignOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setProfile(null);
+    setAccessToken(null);
+    setActiveMatch(null);
+  }
+
+  function openProfile(username: string) {
+    setProfileUsername(username);
+    setPage('profile');
+  }
+
+  if (showSplash) {
+    return <SplashScreen onDone={() => setShowSplash(false)} />;
+  }
+
+  if (!accessToken || !profile) {
+    return <AuthScreen />;
+  }
+
+  return (
+    <div className={`min-h-screen ${theme.bgClass} text-zinc-100 transition-colors duration-200`}>
+      <header className={`border-b ${theme.borderClass} ${theme.surfaceClass}/95 backdrop-blur`}>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+          <button
+            type="button"
+            onClick={() => setPage('home')}
+            className="flex items-center gap-2.5"
+          >
+            <CrossedPawnsLogo size={36} glow />
+            <span className="font-signature text-3xl text-white">Chessing</span>
+          </button>
+
+          <nav className="flex items-center gap-5 text-sm font-semibold">
+            {(
+              [
+                ['home', 'Ana Sayfa'],
+                ['lobby', 'Lobi & Oyna'],
+                ['leaderboard', 'Liderlik Tablosu'],
+                ['profile', 'Profil'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  if (id === 'profile') setProfileUsername(profile.username);
+                  setReviewTarget(null);
+                  setActiveMatch(null);
+                  setPage(id);
+                }}
+                className={`transition ${
+                  page === id ? 'text-[#4ADE80]' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2.5 text-xs">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ${
+                health
+                  ? 'bg-[#4ADE80]/10 text-[#4ADE80] ring-[#4ADE80]/30'
+                  : 'bg-zinc-900 text-zinc-400 ring-zinc-800'
+              }`}
+            >
+              {health ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              {health ? 'API' : 'Çevrimdışı'}
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ${
+                socketReady
+                  ? 'bg-sky-500/10 text-sky-400 ring-sky-500/30'
+                  : 'bg-zinc-900 text-zinc-400 ring-zinc-800'
+              }`}
+            >
+              <Radio className="h-3 w-3" />
+              {socketReady ? 'WS Bağlı' : 'WS...'}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => openProfile(profile.username)}
+              className="rounded-full bg-zinc-900 px-3 py-1 font-semibold text-white ring-1 ring-zinc-700 hover:ring-[#4ADE80]"
+            >
+              {profile.username}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="inline-flex items-center gap-1 rounded-full bg-[#4ADE80] px-3 py-1 font-bold text-[#05140A] hover:bg-[#86EFAC]"
+            >
+              <LogOut className="h-3 w-3" />
+              Çıkış
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {reviewTarget ? (
+        <GameReviewPage
+          gameId={reviewTarget.gameId}
+          initialReview={reviewTarget.initialReview}
+          theme={theme}
+          onExit={() => setReviewTarget(null)}
+        />
+      ) : activeMatch ? (
+        <GameRoomPage
+          gameId={activeMatch.gameId}
+          profile={profile}
+          socket={socket}
+          theme={theme}
+          onExit={() => setActiveMatch(null)}
+          onReviewGame={(gameId) => {
+            setActiveMatch(null);
+            setReviewTarget({ gameId });
+          }}
+        />
+      ) : (
+        <>
+          {page === 'home' && (
+            <HomePage
+              profile={profile}
+              token={accessToken}
+              theme={theme}
+              onGoToLobby={() => setPage('lobby')}
+              onReviewGame={(gameId) => setReviewTarget({ gameId })}
+            />
+          )}
+
+          {page === 'lobby' && (
+            <LobbyPage
+              profile={profile}
+              token={accessToken}
+              socket={socket}
+              theme={theme}
+              onSelectTheme={handleSelectTheme}
+              onOpenProfile={openProfile}
+              onGameReady={(gameId, color) => setActiveMatch({ gameId, color })}
+              onOpenPractice={() => setPage('practice')}
+            />
+          )}
+
+          {page === 'practice' && (
+            <PracticePage
+              username={profile.username}
+              theme={theme}
+              onExit={() => setPage('lobby')}
+              onReviewPractice={(initialReview) => setReviewTarget({ initialReview })}
+            />
+          )}
+
+          {page === 'leaderboard' && (
+            <LeaderboardPage theme={theme} onOpenProfile={openProfile} />
+          )}
+
+          {page === 'profile' && (
+            <ProfilePage
+              viewer={profile}
+              targetUsername={profileUsername ?? profile.username}
+              token={accessToken}
+              theme={theme}
+              onProfileUpdated={setProfile}
+              onSelectTheme={handleSelectTheme}
+              onReviewGame={(gameId) => setReviewTarget({ gameId })}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

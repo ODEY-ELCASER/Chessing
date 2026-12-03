@@ -1,0 +1,203 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { TIME_CATEGORIES, type StatsVisibility, type ThemeId, type UserProfileDTO } from '@chessing/shared';
+import { AppError } from '../lib/AppError.js';
+import { prisma } from '../lib/prisma.js';
+import { requireAuth } from '../middleware/auth.js';
+
+export const authRouter = Router();
+
+const SyncBodySchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3, 'Username must be at least 3 characters')
+    .max(24, 'Username must be at most 24 characters')
+    .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores')
+    .optional(),
+  avatarUrl: z.string().url().nullable().optional(),
+});
+
+const SettingsBodySchema = z.object({
+  statsVisibility: z.enum(['PUBLIC', 'HIDE_ALL', 'HIDE_NON_FOLLOWING']).optional(),
+  theme: z.enum(['grayish-black', 'pure-black', 'dark-emerald', 'slate-navy']).optional(),
+  avatarUrl: z.string().url().nullable().optional(),
+});
+
+function buildDefaultUsername(email: string, userId: string): string {
+  const prefix = email
+    .split('@')[0]
+    ?.replace(/[^a-zA-Z0-9_]/g, '')
+    .slice(0, 14);
+  const suffix = userId.replace(/-/g, '').slice(0, 6);
+  const base = prefix && prefix.length >= 3 ? prefix : 'player';
+  return `${base}_${suffix}`;
+}
+
+function toProfileDto(user: {
+  id: string;
+  username: string;
+  email: string;
+  avatarUrl: string | null;
+  role: 'USER' | 'MODERATOR' | 'ADMIN';
+  statsVisibility: StatsVisibility;
+  theme: string;
+  createdAt: Date;
+  ratings: Array<{
+    category: 'BULLET' | 'BLITZ' | 'RAPID';
+    rating: number;
+    gamesPlayed: number;
+    wins: number;
+    losses: number;
+    draws: number;
+    bestRating: number;
+  }>;
+}): UserProfileDTO {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    role: user.role,
+    statsVisibility: user.statsVisibility,
+    theme: (user.theme as ThemeId) ?? 'grayish-black',
+    ratings: user.ratings.map((r) => ({
+      category: r.category,
+      rating: r.rating,
+      gamesPlayed: r.gamesPlayed,
+      wins: r.wins,
+      losses: r.losses,
+      draws: r.draws,
+      bestRating: r.bestRating,
+    })),
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+/**
+ * GET /api/v1/auth/me
+ * Returns the authenticated user's profile and ELO ratings.
+ */
+authRouter.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.auth!.userId;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { ratings: true },
+    });
+
+    if (!user) {
+      return next(AppError.notFound('User profile not initialized. Call POST /api/v1/auth/sync first.'));
+    }
+    if (user.isBanned) {
+      return next(AppError.forbidden(user.banReason ?? 'Account is banned'));
+    }
+
+    res.json(toProfileDto(user));
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/v1/auth/sync
+ * Ensures a User row + default 1200 ELO ratings exist for the authenticated Supabase user.
+ */
+authRouter.post('/sync', requireAuth, async (req, res, next) => {
+  try {
+    const body = SyncBodySchema.parse(req.body ?? {});
+    const { userId, email } = req.auth!;
+
+    const existing = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { ratings: true },
+    });
+
+    if (existing) {
+      if (existing.isBanned) {
+        return next(AppError.forbidden(existing.banReason ?? 'Account is banned'));
+      }
+
+      const needsUpdate =
+        (body.username !== undefined && body.username !== existing.username) ||
+        (body.avatarUrl !== undefined && body.avatarUrl !== existing.avatarUrl);
+
+      if (!needsUpdate) {
+        res.json(toProfileDto(existing));
+        return;
+      }
+
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: {
+          ...(body.username !== undefined ? { username: body.username } : {}),
+          ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
+        },
+        include: { ratings: true },
+      });
+
+      res.json(toProfileDto(updated));
+      return;
+    }
+
+    if (!email) {
+      return next(AppError.badRequest('Authenticated token is missing an email claim'));
+    }
+
+    const username = body.username ?? buildDefaultUsername(email, userId);
+
+    const created = await prisma.user.create({
+      data: {
+        id: userId,
+        email,
+        username,
+        avatarUrl: body.avatarUrl ?? null,
+        ratings: {
+          create: TIME_CATEGORIES.map((category) => ({
+            category,
+            rating: 1200,
+            bestRating: 1200,
+          })),
+        },
+      },
+      include: { ratings: true },
+    });
+
+    res.status(201).json(toProfileDto(created));
+  } catch (err: unknown) {
+    if (
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      (err as { code: string }).code === 'P2002'
+    ) {
+      return next(AppError.conflict('Username or email is already taken'));
+    }
+    next(err);
+  }
+});
+
+/**
+ * PATCH /api/v1/auth/settings
+ * Updates profile privacy (statsVisibility), theme, or avatarUrl.
+ */
+authRouter.patch('/settings', requireAuth, async (req, res, next) => {
+  try {
+    const body = SettingsBodySchema.parse(req.body ?? {});
+    const userId = req.auth!.userId;
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(body.statsVisibility !== undefined ? { statsVisibility: body.statsVisibility } : {}),
+        ...(body.theme !== undefined ? { theme: body.theme } : {}),
+        ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
+      },
+      include: { ratings: true },
+    });
+
+    res.json(toProfileDto(updated));
+  } catch (err) {
+    next(err);
+  }
+});

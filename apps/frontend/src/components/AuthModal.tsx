@@ -1,0 +1,207 @@
+import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
+import { supabase } from '../lib/supabase.ts';
+
+interface AuthModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function AuthModal({ open, onClose }: AuthModalProps) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase) {
+      setError('Supabase yapılandırması (.env) eksik.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      if (mode === 'login') {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signInError) throw signInError;
+        onClose();
+      } else {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: username.trim() ? { username: username.trim() } : undefined,
+          },
+        });
+        if (signUpError) throw signUpError;
+        if (data.session) {
+          onClose();
+        } else {
+          setInfo('Kayıt başarılı! Lütfen e-posta adresine gelen doğrulama bağlantısını onayla.');
+        }
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Kimlik doğrulama başarısız.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleOAuth(provider: 'google' | 'github') {
+    if (!supabase) {
+      setError('Supabase yapılandırması (.env) eksik.');
+      return;
+    }
+    setError(null);
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.origin },
+    });
+    if (oauthError) setError(oauthError.message);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+        <div className="mb-5 flex items-center justify-between">
+          <div className="flex gap-2 rounded-lg bg-zinc-950 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+                setInfo(null);
+              }}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                mode === 'login' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Giriş Yap
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError(null);
+                setInfo(null);
+              }}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                mode === 'register' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Kayıt Ol
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            aria-label="Kapat"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Kullanıcı Adı (isteğe bağlı)
+              </label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="kasparov_99"
+                minLength={3}
+                maxLength={24}
+                pattern="^[a-zA-Z0-9_]+$"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">E-posta</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="ornek@chessing.dev"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Şifre</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+              {error}
+            </div>
+          )}
+
+          {info && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+              {info}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          >
+            {loading ? 'İşleniyor...' : mode === 'login' ? 'Giriş Yap' : 'Hesap Oluştur'}
+          </button>
+        </form>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-zinc-500">
+          <div className="h-px flex-1 bg-zinc-800" />
+          <span>veya</span>
+          <div className="h-px flex-1 bg-zinc-800" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => handleOAuth('google')}
+            className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+          >
+            Google ile Devam Et
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOAuth('github')}
+            className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+          >
+            GitHub ile Devam Et
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

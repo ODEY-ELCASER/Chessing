@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum TimeCategory {
+  BULLET
+  BLITZ
+  RAPID
+}
+
+enum GameStatus {
+  WAITING
+  ACTIVE
+  FINISHED
+  ABORTED
+}
+
+enum GameTermination {
+  CHECKMATE
+  RESIGNATION
+  TIMEOUT
+  STALEMATE
+  DRAW_AGREED
+  THREEFOLD_REPETITION
+  FIFTY_MOVE_RULE
+  INSUFFICIENT_MATERIAL
+  ABANDONED
+  ABORTED
+}
+
+enum ReportCategory {
+  ENGINE_CHEAT
+  SANDBAGGING
+  VERBAL_ABUSE
+  STALLING
+}
+
+enum ReportStatus {
+  PENDING
+  INVESTIGATING
+  BANNED
+  DISMISSED
+}
+
+enum StatsVisibility {
+  PUBLIC
+  HIDE_ALL
+  HIDE_NON_FOLLOWING
+}
+
+model User {
+  /// Matches Supabase Auth `auth.users.id` (JWT `sub` claim).
+  id              String          @id @db.Uuid
+  username        String          @unique @db.VarChar(32)
+  email           String          @unique @db.VarChar(255)
+  avatarUrl       String?         @map("avatar_url")
+  role            UserRole        @default(USER)
+  statsVisibility StatsVisibility @default(PUBLIC) @map("stats_visibility")
+  theme           String          @default("grayish-black") @db.VarChar(32)
+  isBanned        Boolean         @default(false) @map("is_banned")
+  banReason       String?         @map("ban_reason")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  ratings         UserRating[]
+  whiteGames      Game[]           @relation("WhitePlayer")
+  blackGames      Game[]           @relation("BlackPlayer")
+  reportsFiled    FairPlayReport[] @relation("Reporter")
+  reportsReceived FairPlayReport[] @relation("Suspect")
+  reportsReviewed FairPlayReport[] @relation("Reviewer")
+  following       UserFollow[]     @relation("UserFollowing")
+  followers       UserFollow[]     @relation("UserFollowers")
+
+  @@map("users")
+}
+
+model UserFollow {
+  id          String   @id @default(uuid()) @db.Uuid
+  followerId  String   @map("follower_id") @db.Uuid
+  followingId String   @map("following_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+  @@map("user_follows")
+}
+
+model UserRating {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  category    TimeCategory
+  rating      Int          @default(1200)
+  gamesPlayed Int          @default(0) @map("games_played")
+  wins        Int          @default(0)
+  losses      Int          @default(0)
+  draws       Int          @default(0)
+  bestRating  Int          @default(1200) @map("best_rating")
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@index([category, rating(sort: Desc)])
+  @@map("user_ratings")
+}
+
+model Game {
+  id                String           @id @default(cuid()) @db.VarChar(32)
+  whiteUserId       String?          @map("white_user_id") @db.Uuid
+  blackUserId       String?          @map("black_user_id") @db.Uuid
+  category          TimeCategory
+  timeControl       String           @map("time_control") @db.VarChar(16)
+  isRated           Boolean          @default(true) @map("is_rated")
+  status            GameStatus       @default(WAITING)
+  result            String?          @db.VarChar(10)
+  termination       GameTermination?
+  inviteCode        String?          @unique @map("invite_code") @db.VarChar(16)
+  startedAt         DateTime?        @map("started_at") @db.Timestamptz
+  endedAt           DateTime?        @map("ended_at") @db.Timestamptz
+  whiteRatingBefore Int?             @map("white_rating_before")
+  blackRatingBefore Int?             @map("black_rating_before")
+  whiteRatingDelta  Int?             @map("white_rating_delta")
+  blackRatingDelta  Int?             @map("black_rating_delta")
+  initialFen        String           @default("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1") @map("initial_fen")
+  finalFen          String?          @map("final_fen")
+  pgn               String?
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  whiteUser User?            @relation("WhitePlayer", fields: [whiteUserId], references: [id], onDelete: SetNull)
+  blackUser User?            @relation("BlackPlayer", fields: [blackUserId], references: [id], onDelete: SetNull)
+  moves     GameMove[]
+  reports   FairPlayReport[]
+
+  @@index([whiteUserId])
+  @@index([blackUserId])
+  @@index([status])
+  @@map("games")
+}
+
+model GameMove {
+  id               BigInt   @id @default(autoincrement())
+  gameId           String   @map("game_id") @db.VarChar(32)
+  ply              Int
+  moveNumber       Int      @map("move_number")
+  san              String   @db.VarChar(10)
+  uci              String   @db.VarChar(6)
+  fenAfter         String   @map("fen_after")
+  timeSpentMs      Int      @map("time_spent_ms")
+  whiteRemainingMs Int      @map("white_remaining_ms")
+  blackRemainingMs Int      @map("black_remaining_ms")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, ply])
+  @@index([gameId])
+  @@map("game_moves")
+}
+
+model FairPlayReport {
+  id              String         @id @default(uuid()) @db.Uuid
+  reporterId      String?        @map("reporter_id") @db.Uuid
+  suspectId       String         @map("suspect_id") @db.Uuid
+  gameId          String?        @map("game_id") @db.VarChar(32)
+  category        ReportCategory
+  description     String?
+  confidenceScore Float?         @map("confidence_score")
+  status          ReportStatus   @default(PENDING)
+  reviewedById    String?        @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?      @map("reviewed_at") @db.Timestamptz
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  reporter   User? @relation("Reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  suspect    User  @relation("Suspect", fields: [suspectId], references: [id], onDelete: Cascade)
+  game       Game? @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  reviewedBy User? @relation("Reviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([suspectId])
+  @@index([status])
+  @@map("fair_play_reports")
+}

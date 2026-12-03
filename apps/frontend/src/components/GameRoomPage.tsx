@@ -1,0 +1,429 @@
+import { useEffect, useState } from 'react';
+import type { Square } from 'chess.js';
+import type {
+  ChatMessageDTO,
+  GameEndedDTO,
+  GameStateDTO,
+  MoveConfirmedDTO,
+  PromotionPiece,
+  UserProfileDTO,
+} from '@chessing/shared';
+import { ArrowLeft, Eye, Flag, Handshake, MessageSquare, Microscope, Send, WifiOff } from 'lucide-react';
+import type { TypedClientSocket } from '../lib/socket.ts';
+import type { ThemePalette } from '../lib/theme.ts';
+import { ChessBoardInteractive } from './ChessBoardInteractive.tsx';
+
+interface GameRoomPageProps {
+  gameId: string;
+  profile: UserProfileDTO;
+  socket: TypedClientSocket | null;
+  theme: ThemePalette;
+  onExit: () => void;
+  onReviewGame: (gameId: string) => void;
+}
+
+function formatClock(ms: number): string {
+  const safe = Math.max(0, ms);
+  const totalSec = Math.floor(safe / 1000);
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  if (safe < 10_000) {
+    const tenths = Math.floor((safe % 1000) / 100);
+    return `${min}:${String(sec).padStart(2, '0')}.${tenths}`;
+  }
+  return `${min}:${String(sec).padStart(2, '0')}`;
+}
+
+export function GameRoomPage({
+  gameId,
+  profile,
+  socket,
+  theme,
+  onExit,
+  onReviewGame,
+}: GameRoomPageProps) {
+  const [game, setGame] = useState<GameStateDTO | null>(null);
+  const [ended, setEnded] = useState<GameEndedDTO | null>(null);
+  const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [incomingDrawFrom, setIncomingDrawFrom] = useState<'w' | 'b' | null>(null);
+  const [disconnectDeadline, setDisconnectDeadline] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [lastSyncAt, setLastSyncAt] = useState(() => Date.now());
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    socket.emit('game:join', { gameId }, (ack) => {
+      if (ack.ok) {
+        setGame(ack.data);
+        setLastSyncAt(Date.now());
+        setErrorMsg(null);
+      } else {
+        setErrorMsg(ack.message);
+      }
+    });
+
+    const onMoveConfirmed = (m: MoveConfirmedDTO) => {
+      if (m.gameId !== gameId) return;
+      setGame((prev) =>
+        prev
+          ? {
+              ...prev,
+              fen: m.fen,
+              turn: m.turn,
+              moves: [...prev.moves, m.san],
+              whiteRemainingMs: m.whiteRemainingMs,
+              blackRemainingMs: m.blackRemainingMs,
+              serverTime: m.serverTime,
+            }
+          : prev,
+      );
+      setLastMove({ from: m.uci.slice(0, 2) as Square, to: m.uci.slice(2, 4) as Square });
+      setLastSyncAt(Date.now());
+      setIncomingDrawFrom(null);
+      setErrorMsg(null);
+    };
+
+    const onMoveRejected = (err: { gameId: string; code: string; message: string }) => {
+      if (err.gameId === gameId) setErrorMsg(err.message);
+    };
+
+    const onDrawOffered = ({ gameId: gid, by }: { gameId: string; by: 'w' | 'b' }) => {
+      if (gid === gameId) setIncomingDrawFrom(by);
+    };
+
+    const onDrawDeclined = ({ gameId: gid }: { gameId: string }) => {
+      if (gid === gameId) setIncomingDrawFrom(null);
+    };
+
+    const onOppDisc = ({
+      gameId: gid,
+      reconnectDeadline,
+    }: {
+      gameId: string;
+      reconnectDeadline: number;
+    }) => {
+      if (gid === gameId) setDisconnectDeadline(reconnectDeadline);
+    };
+
+    const onOppRecon = ({ gameId: gid }: { gameId: string }) => {
+      if (gid === gameId) setDisconnectDeadline(null);
+    };
+
+    const onEnded = (e: GameEndedDTO) => {
+      if (e.gameId !== gameId) return;
+      setEnded(e);
+      setDisconnectDeadline(null);
+      setGame((prev) => (prev ? { ...prev, status: 'FINISHED', fen: e.finalFen } : prev));
+    };
+
+    const onChat = (msg: ChatMessageDTO) => {
+      if (msg.gameId === gameId) {
+        setMessages((prev) => [...prev, msg]);
+      }
+    };
+
+    socket.on('game:moveConfirmed', onMoveConfirmed);
+    socket.on('game:moveRejected', onMoveRejected);
+    socket.on('game:drawOffered', onDrawOffered);
+    socket.on('game:drawDeclined', onDrawDeclined);
+    socket.on('game:opponentDisconnected', onOppDisc);
+    socket.on('game:opponentReconnected', onOppRecon);
+    socket.on('game:ended', onEnded);
+    socket.on('chat:message', onChat);
+
+    return () => {
+      socket.off('game:moveConfirmed', onMoveConfirmed);
+      socket.off('game:moveRejected', onMoveRejected);
+      socket.off('game:drawOffered', onDrawOffered);
+      socket.off('game:drawDeclined', onDrawDeclined);
+      socket.off('game:opponentDisconnected', onOppDisc);
+      socket.off('game:opponentReconnected', onOppRecon);
+      socket.off('game:ended', onEnded);
+      socket.off('chat:message', onChat);
+    };
+  }, [socket, gameId]);
+
+  if (!game) {
+    return (
+      <div className="mx-auto max-w-4xl px-6 py-12 text-center">
+        <p className="text-sm text-zinc-300">{errorMsg ?? 'Maç odasına bağlanılıyor...'}</p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="mt-4 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A]"
+        >
+          Lobiye Dön
+        </button>
+      </div>
+    );
+  }
+
+  const myColor: 'w' | 'b' | null =
+    game.white.userId === profile.id ? 'w' : game.black.userId === profile.id ? 'b' : null;
+  const isSpectator = myColor === null;
+  const elapsedSinceSync = game.status === 'ACTIVE' && !ended ? Math.max(0, nowMs - lastSyncAt) : 0;
+  const whiteClock =
+    game.turn === 'w' ? Math.max(0, game.whiteRemainingMs - elapsedSinceSync) : game.whiteRemainingMs;
+  const blackClock =
+    game.turn === 'b' ? Math.max(0, game.blackRemainingMs - elapsedSinceSync) : game.blackRemainingMs;
+
+  const reconnectRemainingSec = disconnectDeadline
+    ? Math.max(0, Math.ceil((disconnectDeadline - nowMs) / 1000))
+    : null;
+
+  function handleMove(move: { from: Square; to: Square; promotion?: PromotionPiece }) {
+    if (!socket || isSpectator || ended) return;
+    socket.emit('game:move', { gameId, ...move }, (ack) => {
+      if (!ack.ok) setErrorMsg(ack.message);
+    });
+  }
+
+  function handleSendChat() {
+    if (!socket || !chatInput.trim() || isSpectator) return;
+    socket.emit('chat:send', { gameId, text: chatInput.trim() });
+    setChatInput('');
+  }
+
+  const topPlayer = myColor === 'b' ? game.white : game.black;
+  const bottomPlayer = myColor === 'b' ? game.black : game.white;
+  const topClock = myColor === 'b' ? whiteClock : blackClock;
+  const bottomClock = myColor === 'b' ? blackClock : whiteClock;
+  const topActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'w' : 'b');
+  const bottomActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'b' : 'w');
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-6 px-6 py-6 lg:grid-cols-[1.35fr_0.65fr]">
+      {/* Left: 3D Chessboard + Clocks */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onExit}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Lobiye Dön
+          </button>
+
+          {isSpectator && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4ADE80]/15 px-3 py-1 text-xs font-bold text-[#4ADE80]">
+              <Eye className="h-3.5 w-3.5" />
+              İzleyici Modu
+            </span>
+          )}
+        </div>
+
+        {reconnectRemainingSec !== null && (
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-300">
+            <WifiOff className="h-4 w-4" />
+            Rakip bağlantısı koptu — yeniden bağlanmazsa {reconnectRemainingSec} sn içinde hükmen
+            galibiyet verilecek.
+          </div>
+        )}
+
+        {/* Top Player Bar */}
+        <div
+          className={`flex items-center justify-between rounded-xl border ${
+            topActive ? 'border-[#4ADE80]' : theme.borderClass
+          } ${theme.surfaceClass} px-4 py-2.5`}
+        >
+          <div>
+            <span className="text-sm font-bold text-white">{topPlayer.username}</span>
+            <span className="ml-2 text-xs text-zinc-400">({topPlayer.rating})</span>
+          </div>
+          <div
+            className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
+              topActive ? 'bg-[#4ADE80] text-[#05140A]' : 'bg-zinc-900 text-zinc-300'
+            }`}
+          >
+            {formatClock(topClock)}
+          </div>
+        </div>
+
+        <ChessBoardInteractive
+          fen={game.fen}
+          playerColor={myColor}
+          interactive={!isSpectator && game.status === 'ACTIVE' && !ended}
+          lastMove={lastMove}
+          onMove={handleMove}
+        />
+
+        {/* Bottom Player Bar */}
+        <div
+          className={`flex items-center justify-between rounded-xl border ${
+            bottomActive ? 'border-[#4ADE80]' : theme.borderClass
+          } ${theme.surfaceClass} px-4 py-2.5`}
+        >
+          <div>
+            <span className="text-sm font-bold text-white">{bottomPlayer.username}</span>
+            <span className="ml-2 text-xs text-zinc-400">({bottomPlayer.rating})</span>
+          </div>
+          <div
+            className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
+              bottomActive ? 'bg-[#4ADE80] text-[#05140A]' : 'bg-zinc-900 text-zinc-300'
+            }`}
+          >
+            {formatClock(bottomClock)}
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-300">
+            {errorMsg}
+          </div>
+        )}
+      </section>
+
+      {/* Right Sidebar: Controls + Moves + Chat */}
+      <aside className="flex flex-col gap-4">
+        {/* Game Result Card */}
+        {ended && (
+          <div className="rounded-2xl border border-[#4ADE80] bg-[#1B3B28]/50 p-5 text-center">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#4ADE80]">
+              Maç Sona Erdi • {ended.termination}
+            </div>
+            <div className="mt-1 text-2xl font-extrabold text-white">{ended.result}</div>
+            <div className="mt-2 text-xs text-zinc-300">
+              Beyaz {ended.whiteRatingDelta >= 0 ? `+${ended.whiteRatingDelta}` : ended.whiteRatingDelta} •
+              Siyah {ended.blackRatingDelta >= 0 ? `+${ended.blackRatingDelta}` : ended.blackRatingDelta} ELO
+            </div>
+            <button
+              type="button"
+              onClick={() => onReviewGame(gameId)}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] hover:bg-[#86EFAC]"
+            >
+              <Microscope className="h-4 w-4" />
+              Maçı İncele (Analiz)
+            </button>
+          </div>
+        )}
+
+        {/* Draw Offer Prompt */}
+        {!ended && !isSpectator && incomingDrawFrom && incomingDrawFrom !== myColor && (
+          <div className="rounded-2xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 p-4">
+            <p className="text-xs font-semibold text-white">Rakip beraberlik teklif etti.</p>
+            <div className="mt-2.5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => socket?.emit('game:respondDraw', { gameId, accept: true })}
+                className="flex-1 rounded-lg bg-[#4ADE80] py-1.5 text-xs font-bold text-[#05140A]"
+              >
+                Kabul Et
+              </button>
+              <button
+                type="button"
+                onClick={() => socket?.emit('game:respondDraw', { gameId, accept: false })}
+                className="flex-1 rounded-lg bg-zinc-800 py-1.5 text-xs font-semibold text-zinc-200"
+              >
+                Reddet
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Match Actions */}
+        {!isSpectator && !ended && (
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => socket?.emit('game:offerDraw', { gameId })}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} py-2.5 text-xs font-bold text-zinc-200 hover:border-[#4ADE80]`}
+            >
+              <Handshake className="h-4 w-4 text-[#4ADE80]" />
+              Beraberlik
+            </button>
+            <button
+              type="button"
+              onClick={() => socket?.emit('game:resign', { gameId })}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} py-2.5 text-xs font-bold text-red-400 hover:border-red-500`}
+            >
+              <Flag className="h-4 w-4" />
+              Terk Et
+            </button>
+          </div>
+        )}
+
+        {/* Move Notation List */}
+        <div
+          className={`flex-1 rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}
+        >
+          <div className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
+            Hamleler ({game.timeControl})
+          </div>
+          <div className="max-h-52 space-y-1 overflow-y-auto text-xs">
+            {game.moves.length === 0 ? (
+              <p className="text-zinc-500">Henüz hamle yapılmadı.</p>
+            ) : (
+              Array.from({ length: Math.ceil(game.moves.length / 2) }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`grid grid-cols-[36px_1fr_1fr] rounded px-2 py-1 ${
+                    idx % 2 === 0 ? theme.elevatedClass : ''
+                  }`}
+                >
+                  <span className="font-mono-tabular text-zinc-500">{idx + 1}.</span>
+                  <span className="font-mono-tabular font-semibold text-white">
+                    {game.moves[idx * 2]}
+                  </span>
+                  <span className="font-mono-tabular font-semibold text-zinc-300">
+                    {game.moves[idx * 2 + 1] ?? ''}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* In-Game Filtered Chat */}
+        <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}>
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <MessageSquare className="h-3.5 w-3.5 text-[#4ADE80]" />
+            Maç Sohbeti
+          </div>
+          <div className="mb-2.5 max-h-36 space-y-1.5 overflow-y-auto text-xs">
+            {messages.length === 0 ? (
+              <p className="text-zinc-500">Sohbet boş.</p>
+            ) : (
+              messages.map((m, i) => (
+                <div key={i}>
+                  <span className="font-bold text-[#4ADE80]">{m.username}: </span>
+                  <span className="text-zinc-200">{m.text}</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          {!isSpectator && (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
+                placeholder="Mesaj yaz..."
+                className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
+              />
+              <button
+                type="button"
+                onClick={handleSendChat}
+                className="rounded-xl bg-[#4ADE80] px-3 py-2 text-[#05140A]"
+                aria-label="Gönder"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

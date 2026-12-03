@@ -1,0 +1,336 @@
+import { useEffect, useState } from 'react';
+import type {
+  GameSummaryDTO,
+  PublicProfileDTO,
+  StatsVisibility,
+  ThemeId,
+  UserProfileDTO,
+} from '@chessing/shared';
+import { Lock, Microscope, Settings, Shield, UserCheck, UserPlus } from 'lucide-react';
+import {
+  fetchUserGames,
+  fetchUserProfile,
+  followUser,
+  unfollowUser,
+  updateSettings,
+} from '../lib/api.ts';
+import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
+
+interface ProfilePageProps {
+  viewer: UserProfileDTO;
+  targetUsername: string;
+  token: string;
+  theme: ThemePalette;
+  onProfileUpdated: (updated: UserProfileDTO) => void;
+  onSelectTheme: (theme: ThemeId) => void;
+  onReviewGame: (gameId: string) => void;
+}
+
+const PRIVACY_OPTIONS: Array<{
+  value: StatsVisibility;
+  title: string;
+  desc: string;
+}> = [
+  {
+    value: 'PUBLIC',
+    title: 'Herkese Açık',
+    desc: 'Tüm oyuncular ELO puanlarını ve maç istatistiklerini görebilir.',
+  },
+  {
+    value: 'HIDE_ALL',
+    title: 'Genel — Herkesten Gizle',
+    desc: 'İstatistiklerin ve geçmiş maçların diğer tüm kullanıcılardan gizlenir.',
+  },
+  {
+    value: 'HIDE_NON_FOLLOWING',
+    title: 'Sadece Takip Etmediğim Kişilerden Gizle',
+    desc: 'Yalnızca senin takip ettiğin oyuncular istatistiklerini görebilir.',
+  },
+];
+
+export function ProfilePage({
+  viewer,
+  targetUsername,
+  token,
+  theme,
+  onProfileUpdated,
+  onSelectTheme,
+  onReviewGame,
+}: ProfilePageProps) {
+  const isOwnProfile = viewer.username === targetUsername;
+  const [tab, setTab] = useState<'stats' | 'settings'>('stats');
+  const [publicProfile, setPublicProfile] = useState<PublicProfileDTO | null>(null);
+  const [games, setGames] = useState<GameSummaryDTO[]>([]);
+  const [visibility, setVisibility] = useState<StatsVisibility>(viewer.statsVisibility);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  async function loadProfile() {
+    try {
+      const [data, gamesRes] = await Promise.all([
+        fetchUserProfile(targetUsername, token),
+        fetchUserGames(targetUsername, 10, token),
+      ]);
+      setPublicProfile(data);
+      setGames(gamesRes.games);
+      if (isOwnProfile) setVisibility(data.statsVisibility);
+    } catch {
+      setPublicProfile(null);
+      setGames([]);
+    }
+  }
+
+  useEffect(() => {
+    setTab('stats');
+    void loadProfile();
+  }, [targetUsername, token]);
+
+  async function handleSaveSettings() {
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const updated = await updateSettings(token, {
+        statsVisibility: visibility,
+        theme: theme.id,
+      });
+      onProfileUpdated(updated);
+      await loadProfile();
+      setSaveMessage('Ayarların kaydedildi.');
+    } catch (err) {
+      setSaveMessage(err instanceof Error ? err.message : 'Kaydedilemedi');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleToggleFollow() {
+    if (!publicProfile) return;
+    if (publicProfile.isFollowing) await unfollowUser(token, publicProfile.username);
+    else await followUser(token, publicProfile.username);
+    await loadProfile();
+  }
+
+  const displayName = publicProfile?.username ?? targetUsername;
+
+  return (
+    <div className="mx-auto max-w-4xl px-6 py-8">
+      <div
+        className={`flex flex-col items-center rounded-3xl border ${theme.borderClass} ${theme.surfaceClass} p-8`}
+      >
+        {/* Circular glowing ring avatar */}
+        <div className="rounded-full border-[3px] border-[#4ADE80] p-1.5 shadow-[0_0_24px_rgba(74,222,128,0.35)]">
+          {publicProfile?.avatarUrl ? (
+            <img
+              src={publicProfile.avatarUrl}
+              alt={displayName}
+              className="h-24 w-24 rounded-full object-cover"
+            />
+          ) : (
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-zinc-800 text-2xl font-bold text-white">
+              {displayName.slice(0, 2).toUpperCase()}
+            </div>
+          )}
+        </div>
+
+        {/* Username right below circular ring */}
+        <h1 className="mt-4 text-2xl font-bold text-white">{displayName}</h1>
+        <p className="mt-1 text-xs text-zinc-400">
+          {publicProfile?.followerCount ?? 0} Takipçi • {publicProfile?.followingCount ?? 0} Takip
+          {publicProfile?.isMutualFriend && (
+            <span className="ml-2 rounded-full bg-[#4ADE80]/15 px-2 py-0.5 text-[#4ADE80]">
+              Karşılıklı Arkadaş
+            </span>
+          )}
+        </p>
+
+        {!isOwnProfile && publicProfile && (
+          <button
+            type="button"
+            onClick={() => void handleToggleFollow()}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+          >
+            {publicProfile.isFollowing ? (
+              <>
+                <UserCheck className="h-4 w-4" />
+                Takipten Çık
+              </>
+            ) : (
+              <>
+                <UserPlus className="h-4 w-4" />
+                Takip Et
+              </>
+            )}
+          </button>
+        )}
+
+        {isOwnProfile && (
+          <div
+            className={`mt-6 flex gap-2 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-1`}
+          >
+            <button
+              type="button"
+              onClick={() => setTab('stats')}
+              className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+                tab === 'stats' ? 'bg-[#4ADE80] text-[#05140A]' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              İstatistikler
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('settings')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                tab === 'settings'
+                  ? 'bg-[#4ADE80] text-[#05140A]'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Settings className="h-3.5 w-3.5" />
+              Ayarlar
+            </button>
+          </div>
+        )}
+
+        {/* Stats Section */}
+        {tab === 'stats' && (
+          <div className="mt-7 w-full">
+            {publicProfile?.statsHidden ? (
+              <div
+                className={`flex flex-col items-center rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} p-8 text-center`}
+              >
+                <Lock className="h-7 w-7 text-[#4ADE80]" />
+                <p className="mt-3 text-sm font-semibold text-white">
+                  Bu kullanıcının istatistikleri gizli.
+                </p>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {publicProfile.statsVisibility === 'HIDE_NON_FOLLOWING'
+                    ? 'Yalnızca takip ettiği kişiler istatistikleri görebilir.'
+                    : 'Kullanıcı istatistiklerini herkesten gizlemeyi seçmiş.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {(publicProfile?.ratings ?? viewer.ratings).map((r) => (
+                    <div
+                      key={r.category}
+                      className={`rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} p-5 text-center`}
+                    >
+                      <div className="text-xs font-bold text-[#4ADE80]">{r.category}</div>
+                      <div className="font-mono-tabular mt-1.5 text-3xl font-bold text-white">
+                        {r.rating}
+                      </div>
+                      <div className="mt-2 text-xs text-zinc-400">
+                        {r.wins}G / {r.losses}M / {r.draws}B • {r.gamesPlayed} maç
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {games.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                      Son Maçlar
+                    </div>
+                    {games.map((g) => (
+                      <div
+                        key={g.gameId}
+                        className={`flex items-center justify-between rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-2.5`}
+                      >
+                        <div className="text-xs">
+                          <span className="font-bold text-white">
+                            {g.white.username} vs {g.black.username}
+                          </span>
+                          <span className="ml-2 text-zinc-400">
+                            {g.timeControl} • {g.result ?? g.status}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onReviewGame(g.gameId)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
+                        >
+                          <Microscope className="h-3.5 w-3.5" />
+                          İncele
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Settings Tab (Privacy + Theme) */}
+        {isOwnProfile && tab === 'settings' && (
+          <div className="mt-7 w-full max-w-xl space-y-6">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <Shield className="h-4 w-4 text-[#4ADE80]" />
+                İstatistik Gizliliği
+              </div>
+              {PRIVACY_OPTIONS.map((opt) => {
+                const active = visibility === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setVisibility(opt.value)}
+                    className={`w-full rounded-xl border p-4 text-left transition ${
+                      active
+                        ? 'border-[#4ADE80] bg-[#1B3B28]/60'
+                        : `${theme.borderClass} ${theme.elevatedClass} hover:border-zinc-500`
+                    }`}
+                  >
+                    <div className="text-sm font-bold text-white">{opt.title}</div>
+                    <div className="mt-1 text-xs text-zinc-400">{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-sm font-bold text-white">Arka Plan Teması</div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {THEME_LIST.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onSelectTheme(t.id)}
+                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left text-xs font-semibold transition ${
+                      theme.id === t.id
+                        ? 'border-[#4ADE80] bg-[#1B3B28]/50 text-white'
+                        : `${theme.borderClass} ${theme.elevatedClass} text-zinc-300`
+                    }`}
+                  >
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-full border border-zinc-500"
+                      style={{ backgroundColor: t.swatchHex }}
+                    />
+                    <span className="truncate">{t.label.split(' ')[0]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {saveMessage && (
+              <div className="rounded-xl border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-4 py-2 text-xs text-[#86EFAC]">
+                {saveMessage}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveSettings()}
+              className="w-full rounded-xl bg-[#4ADE80] py-3 text-sm font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
+            >
+              {saving ? 'Kaydediliyor...' : 'Ayarları Kaydet'}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
