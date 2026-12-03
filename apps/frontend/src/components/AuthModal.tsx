@@ -67,7 +67,10 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     setError(null);
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: window.location.origin },
+      options: {
+        redirectTo: window.location.origin,
+        ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+      },
     });
     if (oauthError) setError(oauthError.message);
   }

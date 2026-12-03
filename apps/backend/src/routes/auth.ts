@@ -118,9 +118,10 @@ authRouter.post('/sync', requireAuth, async (req, res, next) => {
         return next(AppError.forbidden(existing.banReason ?? 'Account is banned'));
       }
 
+      const avatarToSet = !existing.avatarUrl && body.avatarUrl ? body.avatarUrl : undefined;
       const needsUpdate =
         (body.username !== undefined && body.username !== existing.username) ||
-        (body.avatarUrl !== undefined && body.avatarUrl !== existing.avatarUrl);
+        avatarToSet !== undefined;
 
       if (!needsUpdate) {
         res.json(toProfileDto(existing));
@@ -131,7 +132,7 @@ authRouter.post('/sync', requireAuth, async (req, res, next) => {
         where: { id: userId },
         data: {
           ...(body.username !== undefined ? { username: body.username } : {}),
-          ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
+          ...(avatarToSet !== undefined ? { avatarUrl: avatarToSet } : {}),
         },
         include: { ratings: true },
       });

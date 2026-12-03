@@ -3,19 +3,21 @@ import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.ts';
 
 interface AuthScreenProps {
+  initialError?: string | null;
   onSuccess?: () => void;
 }
 
 /**
  * Pure-black Auth page with black input fields and light-green (#4ADE80) action buttons.
  */
-export function AuthScreen({ onSuccess }: AuthScreenProps) {
+export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [info, setInfo] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
@@ -65,11 +67,25 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
       return;
     }
     setError(null);
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: window.location.origin },
-    });
-    if (oauthError) setError(oauthError.message);
+    setInfo(null);
+    setOauthLoading(provider);
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: window.location.origin,
+          ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+        },
+      });
+      if (oauthError) {
+        const msg = oauthError.message.toLowerCase().includes('not enabled')
+          ? `${provider === 'google' ? 'Google' : 'GitHub'} ile giriş henüz Supabase Authentication -> Providers panelinden açılmamış.`
+          : oauthError.message;
+        setError(msg);
+      }
+    } finally {
+      setOauthLoading(null);
+    }
   }
 
   return (
@@ -193,17 +209,19 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
+            disabled={loading || oauthLoading !== null}
             onClick={() => handleOAuth('google')}
-            className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+            className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
           >
-            Google ile Gir
+            {oauthLoading === 'google' ? 'Yönlendiriliyor...' : 'Google ile Gir'}
           </button>
           <button
             type="button"
+            disabled={loading || oauthLoading !== null}
             onClick={() => handleOAuth('github')}
-            className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+            className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
           >
-            GitHub ile Gir
+            {oauthLoading === 'github' ? 'Yönlendiriliyor...' : 'GitHub ile Gir'}
           </button>
         </div>
       </div>

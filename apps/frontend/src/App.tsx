@@ -32,6 +32,19 @@ export function App() {
     gameId?: string;
     initialReview?: GameReviewDTO;
   } | null>(null);
+  const [oauthError, setOauthError] = useState<string | null>(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const raw =
+      searchParams.get('error_description') ??
+      hashParams.get('error_description') ??
+      searchParams.get('error') ??
+      hashParams.get('error');
+    if (raw) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    return raw;
+  });
   const [themeId, setThemeId] = useState<ThemeId>(() => {
     const saved = localStorage.getItem('chessing_theme') as ThemeId | null;
     return saved && saved in THEMES ? saved : 'grayish-black';
@@ -54,17 +67,21 @@ export function App() {
   useEffect(() => {
     if (!supabase) return;
 
-    const handleSession = async (token: string | undefined, usernameMeta?: string) => {
+    const handleSession = async (
+      token: string | undefined,
+      meta?: { username?: string; avatarUrl?: string },
+    ) => {
       setAccessToken(token ?? null);
       if (!token) {
         setProfile(null);
         return;
       }
+      setOauthError(null);
       try {
-        const synced = await syncProfile(
-          token,
-          usernameMeta ? { username: usernameMeta } : {},
-        );
+        const synced = await syncProfile(token, {
+          ...(meta?.username ? { username: meta.username } : {}),
+          ...(meta?.avatarUrl ? { avatarUrl: meta.avatarUrl } : {}),
+        });
         setProfile(synced);
         if (synced.theme && synced.theme in THEMES) {
           setThemeId(synced.theme);
@@ -75,16 +92,24 @@ export function App() {
       }
     };
 
+    const extractMeta = (userMeta?: Record<string, unknown>) => ({
+      username: typeof userMeta?.username === 'string' ? userMeta.username : undefined,
+      avatarUrl:
+        typeof userMeta?.avatar_url === 'string'
+          ? userMeta.avatar_url
+          : typeof userMeta?.picture === 'string'
+            ? userMeta.picture
+            : undefined,
+    });
+
     supabase.auth.getSession().then(({ data }) => {
-      const metaUsername = data.session?.user.user_metadata?.username as string | undefined;
-      void handleSession(data.session?.access_token, metaUsername);
+      void handleSession(data.session?.access_token, extractMeta(data.session?.user.user_metadata));
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      const metaUsername = session?.user.user_metadata?.username as string | undefined;
-      void handleSession(session?.access_token, metaUsername);
+      void handleSession(session?.access_token, extractMeta(session?.user.user_metadata));
     });
 
     return () => subscription.unsubscribe();
@@ -144,7 +169,7 @@ export function App() {
   }
 
   if (!accessToken || !profile) {
-    return <AuthScreen />;
+    return <AuthScreen initialError={oauthError} />;
   }
 
   return (
