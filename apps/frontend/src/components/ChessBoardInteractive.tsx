@@ -146,7 +146,7 @@ export function ChessBoardInteractive({
           onWebGLError={() => setUse2DFallback(true)}
         />
       ) : (
-        <div className="mx-auto grid aspect-square max-w-[560px] grid-cols-8 overflow-hidden rounded-2xl border border-zinc-800 select-none">
+        <div className="mx-auto grid aspect-square w-full max-w-[560px] grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border border-zinc-800 select-none">
           {Array.from({ length: 64 }).map((_, idx) => {
             const r = flipped ? 7 - Math.floor(idx / 8) : Math.floor(idx / 8);
             const c = flipped ? 7 - (idx % 8) : idx % 8;
@@ -154,6 +154,7 @@ export function ChessBoardInteractive({
             const cell = board[r]?.[c];
             const isLight = (r + c) % 2 === 0;
             const isSel = selectedSquare === sq;
+            const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
             const isLeg = legalTargets.has(sq);
             const glyph = cell ? UNICODE_PIECES[`${cell.color}${cell.type}`] : null;
 
@@ -162,8 +163,16 @@ export function ChessBoardInteractive({
                 key={sq}
                 type="button"
                 onClick={() => handleSquareClick(sq)}
-                className={`relative flex items-center justify-center text-3xl sm:text-4xl ${
-                  isSel ? 'bg-[#4ADE80]/60' : isLight ? 'bg-[#D4D8DD]' : 'bg-[#2C4A3B]'
+                className={`relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden text-[clamp(1.35rem,5vw,2.25rem)] leading-none ${
+                  isSel
+                    ? 'bg-[#4ADE80]/60'
+                    : isLast
+                      ? isLight
+                        ? 'bg-[#EAB308]/45'
+                        : 'bg-[#A16207]/60'
+                      : isLight
+                        ? 'bg-[#D4D8DD]'
+                        : 'bg-[#2C4A3B]'
                 }`}
               >
                 {isLeg && (
@@ -173,8 +182,8 @@ export function ChessBoardInteractive({
                   <span
                     className={
                       cell!.color === 'w'
-                        ? 'relative text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
-                        : 'relative text-zinc-950'
+                        ? 'relative leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
+                        : 'relative leading-none text-zinc-950'
                     }
                   >
                     {glyph}

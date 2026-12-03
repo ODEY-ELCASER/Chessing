@@ -37,7 +37,7 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
 
   return (
     <div
-      className="grid shrink-0 grid-cols-8 overflow-hidden rounded-lg border border-zinc-700/80 shadow-md select-none"
+      className="grid shrink-0 grid-cols-8 grid-rows-8 overflow-hidden rounded-lg border border-zinc-700/80 shadow-md select-none"
       style={{ width: sizePx, height: sizePx }}
       aria-label="2D Satranç Pozisyonu"
     >
@@ -50,7 +50,7 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
           return (
             <div
               key={`${r}-${c}`}
-              className={`flex items-center justify-center leading-none ${
+              className={`flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden leading-none ${
                 isCheckedKing
                   ? 'bg-red-600'
                   : isLight
