@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { GameReviewDTO, GameReviewMoveDTO, PromotionPiece } from '@chessing/shared';
-import { ArrowLeft, Bot, Microscope, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Bot, Microscope, RotateCcw, Trophy } from 'lucide-react';
 import { pickBotMove, type BotDifficulty } from '../lib/bot-ai.ts';
+import { playChessSound, playSoundForSan } from '../lib/sound.ts';
 import type { ThemePalette } from '../lib/theme.ts';
 import { ChessBoardInteractive } from './ChessBoardInteractive.tsx';
+import { MatchResultModal } from './MatchResultModal.tsx';
 
 interface PracticePageProps {
   username: string;
@@ -24,6 +26,7 @@ export function PracticePage({
   const [moves, setMoves] = useState<GameReviewMoveDTO[]>([]);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
   const [thinking, setThinking] = useState(false);
+  const [showResultModal, setShowResultModal] = useState(false);
   const lastMoveAtRef = useRef(Date.now());
 
   const chess = new Chess(fen);
@@ -72,6 +75,12 @@ export function PracticePage({
           ];
         });
         setLastMove({ from: applied.from, to: applied.to });
+        if (next.isGameOver()) {
+          playChessSound(next.isCheckmate() ? 'checkmate' : 'draw');
+          setShowResultModal(true);
+        } else {
+          playSoundForSan(applied.san);
+        }
       }
       setThinking(false);
     }, 320);
@@ -106,6 +115,12 @@ export function PracticePage({
         ];
       });
       setLastMove({ from: applied.from, to: applied.to });
+      if (next.isGameOver()) {
+        playChessSound(next.isCheckmate() ? 'checkmate' : 'draw');
+        setShowResultModal(true);
+      } else {
+        playSoundForSan(applied.san);
+      }
     } catch {
       // Ignore illegal move
     }
@@ -116,6 +131,7 @@ export function PracticePage({
     setMoves([]);
     setLastMove(null);
     setThinking(false);
+    setShowResultModal(false);
     lastMoveAtRef.current = Date.now();
   }
 
@@ -179,7 +195,8 @@ export function PracticePage({
         <ChessBoardInteractive
           fen={fen}
           playerColor="w"
-          interactive={!gameOver && !thinking}
+          interactive={!gameOver}
+          allowPremove={!gameOver}
           lastMove={lastMove}
           onMove={handlePlayerMove}
         />
@@ -235,6 +252,17 @@ export function PracticePage({
               <Microscope className="h-3.5 w-3.5" />
               Maçı İncele (Analiz)
             </button>
+
+            {gameOver && (
+              <button
+                type="button"
+                onClick={() => setShowResultModal(true)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 py-2.5 text-xs font-bold text-[#4ADE80] hover:bg-[#1B3B28]/70"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                Maç Sonucunu Göster
+              </button>
+            )}
           </div>
         </div>
 
@@ -266,6 +294,39 @@ export function PracticePage({
           </div>
         </div>
       </aside>
+
+      {gameOver && (
+        <MatchResultModal
+          open={showResultModal}
+          result={
+            chess.isCheckmate() ? (chess.turn() === 'b' ? '1-0' : '0-1') : '1/2-1/2'
+          }
+          termination={
+            chess.isCheckmate()
+              ? 'CHECKMATE'
+              : chess.isStalemate()
+                ? 'STALEMATE'
+                : chess.isThreefoldRepetition()
+                  ? 'THREEFOLD_REPETITION'
+                  : chess.isInsufficientMaterial()
+                    ? 'INSUFFICIENT_MATERIAL'
+                    : 'FIFTY_MOVE_RULE'
+          }
+          viewerColor="w"
+          whiteName={username}
+          blackName={`Chessing AI (${difficulty})`}
+          onReview={() => {
+            setShowResultModal(false);
+            handleOpenReview();
+          }}
+          onPlayAgain={handleReset}
+          onExit={() => {
+            setShowResultModal(false);
+            onExit();
+          }}
+          onClose={() => setShowResultModal(false)}
+        />
+      )}
     </div>
   );
 }

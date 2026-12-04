@@ -6,14 +6,26 @@ import { createChessPieceMesh } from './three-pieces.ts';
 
 export type CameraPreset = 'white' | 'black' | 'free';
 
+export interface BoardArrow {
+  from: Square;
+  to: Square;
+}
+
 interface ChessBoard3DProps {
   fen: string;
   selectedSquare: Square | null;
   legalTargets: Set<Square>;
   lastMove?: { from: Square; to: Square } | null;
+  premove?: { from: Square; to: Square } | null;
+  markedSquares?: Set<Square>;
+  arrows?: BoardArrow[];
   cameraPreset: CameraPreset;
   performanceMode: boolean;
+  canDragSquare?: (sq: Square) => boolean;
   onSquareClick: (sq: Square) => void;
+  onSquareDrop?: (from: Square, to: Square) => void;
+  onRightClickSquare?: (sq: Square) => void;
+  onRightArrow?: (from: Square, to: Square) => void;
   onWebGLError?: () => void;
 }
 
@@ -98,14 +110,29 @@ export function ChessBoard3D({
   selectedSquare,
   legalTargets,
   lastMove,
+  premove,
+  markedSquares,
+  arrows,
   cameraPreset,
   performanceMode,
+  canDragSquare,
   onSquareClick,
+  onSquareDrop,
+  onRightClickSquare,
+  onRightArrow,
   onWebGLError,
 }: ChessBoard3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onSquareClickRef = useRef(onSquareClick);
   onSquareClickRef.current = onSquareClick;
+  const onSquareDropRef = useRef(onSquareDrop);
+  onSquareDropRef.current = onSquareDrop;
+  const onRightClickSquareRef = useRef(onRightClickSquare);
+  onRightClickSquareRef.current = onRightClickSquare;
+  const onRightArrowRef = useRef(onRightArrow);
+  onRightArrowRef.current = onRightArrow;
+  const canDragSquareRef = useRef(canDragSquare);
+  canDragSquareRef.current = canDragSquare;
 
   const sceneRefs = useRef<{
     camera: THREE.PerspectiveCamera;
@@ -150,6 +177,7 @@ export function ChessBoard3D({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
+    controls.enablePan = false;
     controls.target.set(0, 0, 0);
     controls.minDistance = 5.5;
     controls.maxDistance = 15;
@@ -236,40 +264,143 @@ export function ChessBoard3D({
       blackMat,
     };
 
-    // Raycast click detection (ignoring camera drags)
+    // Raycast click, drag-and-drop (left mouse), and square marking / arrows (right mouse)
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const planePoint = new THREE.Vector3();
+
     let downX = 0;
     let downY = 0;
+    let leftDownSq: Square | null = null;
+    let draggedPiece: THREE.Object3D | null = null;
+    let draggedOrigin: THREE.Vector3 | null = null;
+    let didDragPiece = false;
+    let rightDownSq: Square | null = null;
 
-    const handlePointerDown = (e: PointerEvent) => {
-      downX = e.clientX;
-      downY = e.clientY;
-    };
-
-    const handlePointerUp = (e: PointerEvent) => {
-      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dist > 6) return;
-
+    const getHitSquare = (clientX: number, clientY: number): Square | null => {
       const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
       const hits = raycaster.intersectObjects([...squareMeshes, ...piecesGroup.children], true);
-      if (hits.length === 0) return;
+      if (hits.length === 0) return null;
 
       let obj: THREE.Object3D | null = hits[0]!.object;
       while (obj && !obj.userData.square) {
         obj = obj.parent;
       }
-      if (obj?.userData.square) {
-        onSquareClickRef.current(obj.userData.square as Square);
+      return (obj?.userData.square as Square | undefined) ?? null;
+    };
+
+    const getBoardDropSquare = (clientX: number, clientY: number): Square | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      if (raycaster.ray.intersectPlane(boardPlane, planePoint)) {
+        const file = Math.floor(planePoint.x + 4);
+        const rank = Math.floor(4 - planePoint.z);
+        if (file >= 0 && file <= 7 && rank >= 0 && rank <= 7) {
+          return coordToSquare(file, rank);
+        }
+      }
+      return getHitSquare(clientX, clientY);
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      const sq = getHitSquare(e.clientX, e.clientY);
+
+      if (e.button === 2) {
+        rightDownSq = sq;
+        return;
+      }
+
+      if (e.button === 0 && sq && canDragSquareRef.current?.(sq)) {
+        const mesh = piecesGroup.children.find((child) => child.userData.square === sq) ?? null;
+        if (mesh) {
+          leftDownSq = sq;
+          draggedPiece = mesh;
+          draggedOrigin = mesh.position.clone();
+          didDragPiece = false;
+          controls.enabled = false;
+        }
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!draggedPiece) return;
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (dist > 6) {
+        didDragPiece = true;
+      }
+      if (!didDragPiece) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      if (raycaster.ray.intersectPlane(boardPlane, planePoint)) {
+        draggedPiece.position.set(
+          Math.max(-3.8, Math.min(3.8, planePoint.x)),
+          0.32,
+          Math.max(-3.8, Math.min(3.8, planePoint.z)),
+        );
+      }
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (e.button === 2) {
+        const upSq = getBoardDropSquare(e.clientX, e.clientY) ?? getHitSquare(e.clientX, e.clientY);
+        if (rightDownSq && upSq) {
+          if (rightDownSq === upSq) {
+            onRightClickSquareRef.current?.(upSq);
+          } else {
+            onRightArrowRef.current?.(rightDownSq, upSq);
+          }
+        }
+        rightDownSq = null;
+        return;
+      }
+
+      if (draggedPiece && draggedOrigin) {
+        draggedPiece.position.copy(draggedOrigin);
+        controls.enabled = true;
+      }
+
+      const wasDrag = didDragPiece;
+      const fromSq = leftDownSq;
+      draggedPiece = null;
+      draggedOrigin = null;
+      leftDownSq = null;
+      didDragPiece = false;
+
+      if (e.button !== 0) return;
+
+      if (wasDrag && fromSq) {
+        const dropSq = getBoardDropSquare(e.clientX, e.clientY);
+        if (dropSq && dropSq !== fromSq) {
+          onSquareDropRef.current?.(fromSq, dropSq);
+          return;
+        }
+      }
+
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (dist > 8) return;
+
+      const clickedSq = getHitSquare(e.clientX, e.clientY);
+      if (clickedSq) {
+        onSquareClickRef.current(clickedSq);
       }
     };
 
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
-    renderer.domElement.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
 
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
@@ -293,7 +424,8 @@ export function ChessBoard3D({
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
-      renderer.domElement.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
       woodTex.dispose();
       renderer.dispose();
@@ -362,19 +494,35 @@ export function ChessBoard3D({
         const isSelected = selectedSquare === sq;
         const isLegal = legalTargets.has(sq);
         const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
+        const isPremove = premove && (premove.from === sq || premove.to === sq);
+        const isMarked = markedSquares?.has(sq) ?? false;
         const isCheckedKing = inCheck && cell?.type === 'k' && cell.color === turn;
 
-        if (isSelected || isLast || isCheckedKing) {
+        if (isSelected || isLast || isCheckedKing || isPremove || isMarked) {
+          const padColor = isCheckedKing
+            ? '#EF4444'
+            : isPremove
+              ? '#38BDF8'
+              : isMarked
+                ? '#F97316'
+                : isSelected
+                  ? '#4ADE80'
+                  : '#FACC15';
+          const padOpacity = isCheckedKing
+            ? 0.55
+            : isPremove || isMarked || isSelected
+              ? 0.45
+              : 0.25;
           const pad = new THREE.Mesh(
             new THREE.PlaneGeometry(0.92, 0.92),
             new THREE.MeshBasicMaterial({
-              color: isCheckedKing ? '#EF4444' : isSelected ? '#4ADE80' : '#FACC15',
+              color: padColor,
               transparent: true,
-              opacity: isCheckedKing ? 0.55 : isSelected ? 0.45 : 0.25,
+              opacity: padOpacity,
             }),
           );
           pad.rotation.x = -Math.PI / 2;
-          pad.position.set(x, 0.005, z);
+          pad.position.set(x, isMarked || isPremove ? 0.008 : 0.005, z);
           refs.highlightsGroup.add(pad);
         }
 
@@ -385,7 +533,7 @@ export function ChessBoard3D({
           const marker = new THREE.Mesh(
             markerGeo,
             new THREE.MeshBasicMaterial({
-              color: '#4ADE80',
+              color: premove ? '#38BDF8' : '#4ADE80',
               transparent: true,
               opacity: 0.85,
             }),
@@ -396,12 +544,52 @@ export function ChessBoard3D({
         }
       }
     }
-  }, [fen, selectedSquare, legalTargets, lastMove, performanceMode]);
+
+    // Tactical right-click arrows
+    if (arrows && arrows.length > 0) {
+      for (const arrow of arrows) {
+        const fromCoord = squareToCoord(arrow.from);
+        const toCoord = squareToCoord(arrow.to);
+        const start = squareToWorld(fromCoord.file, fromCoord.rank);
+        const end = squareToWorld(toCoord.file, toCoord.rank);
+        const dx = end.x - start.x;
+        const dz = end.z - start.z;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.2) continue;
+
+        const headLen = 0.34;
+        const shaftLen = Math.max(0.05, len - headLen);
+
+        const arrowMat = new THREE.MeshBasicMaterial({
+          color: '#F97316',
+          transparent: true,
+          opacity: 0.85,
+        });
+
+        const arrowGroup = new THREE.Group();
+        arrowGroup.position.set(start.x, 0.026, start.z);
+        arrowGroup.rotation.y = Math.atan2(dx, dz);
+
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, shaftLen), arrowMat);
+        shaft.position.set(0, 0, shaftLen / 2);
+        arrowGroup.add(shaft);
+
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, headLen, 4), arrowMat);
+        head.rotation.x = Math.PI / 2;
+        head.scale.set(1, 1, 0.15);
+        head.position.set(0, 0, len - headLen / 2);
+        arrowGroup.add(head);
+
+        refs.highlightsGroup.add(arrowGroup);
+      }
+    }
+  }, [fen, selectedSquare, legalTargets, lastMove, premove, markedSquares, arrows, performanceMode]);
 
   return (
     <div
       ref={containerRef}
-      className="h-[460px] w-full cursor-pointer overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1115] sm:h-[560px]"
+      onContextMenu={(e) => e.preventDefault()}
+      className="h-[460px] w-full cursor-pointer overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1115] select-none sm:h-[560px]"
       aria-label="3D Satranç Tahtası"
     />
   );

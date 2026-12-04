@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Square } from 'chess.js';
 import type {
   ChatMessageDTO,
@@ -10,8 +10,10 @@ import type {
 } from '@chessing/shared';
 import { ArrowLeft, Eye, Flag, Handshake, MessageSquare, Microscope, Send, WifiOff } from 'lucide-react';
 import type { TypedClientSocket } from '../lib/socket.ts';
+import { playChessSound, playSoundForSan } from '../lib/sound.ts';
 import type { ThemePalette } from '../lib/theme.ts';
 import { ChessBoardInteractive } from './ChessBoardInteractive.tsx';
+import { MatchResultModal } from './MatchResultModal.tsx';
 
 interface GameRoomPageProps {
   gameId: string;
@@ -44,6 +46,7 @@ export function GameRoomPage({
 }: GameRoomPageProps) {
   const [game, setGame] = useState<GameStateDTO | null>(null);
   const [ended, setEnded] = useState<GameEndedDTO | null>(null);
+  const [showResultModal, setShowResultModal] = useState(false);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [incomingDrawFrom, setIncomingDrawFrom] = useState<'w' | 'b' | null>(null);
@@ -52,6 +55,7 @@ export function GameRoomPage({
   const [lastSyncAt, setLastSyncAt] = useState(() => Date.now());
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+  const lastLowTimeSecRef = useRef<number | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 100);
@@ -90,6 +94,7 @@ export function GameRoomPage({
       setLastSyncAt(Date.now());
       setIncomingDrawFrom(null);
       setErrorMsg(null);
+      playSoundForSan(m.san);
     };
 
     const onMoveRejected = (err: { gameId: string; code: string; message: string }) => {
@@ -121,8 +126,10 @@ export function GameRoomPage({
     const onEnded = (e: GameEndedDTO) => {
       if (e.gameId !== gameId) return;
       setEnded(e);
+      setShowResultModal(true);
       setDisconnectDeadline(null);
       setGame((prev) => (prev ? { ...prev, status: 'FINISHED', fen: e.finalFen } : prev));
+      playChessSound(e.result === '1/2-1/2' || e.termination === 'ABORTED' ? 'draw' : 'checkmate');
     };
 
     const onChat = (msg: ChatMessageDTO) => {
@@ -175,6 +182,28 @@ export function GameRoomPage({
     game.turn === 'w' ? Math.max(0, game.whiteRemainingMs - elapsedSinceSync) : game.whiteRemainingMs;
   const blackClock =
     game.turn === 'b' ? Math.max(0, game.blackRemainingMs - elapsedSinceSync) : game.blackRemainingMs;
+
+  const myRemainingClock = myColor === 'w' ? whiteClock : myColor === 'b' ? blackClock : null;
+  const isMyLowTime =
+    !isSpectator &&
+    game.status === 'ACTIVE' &&
+    !ended &&
+    game.turn === myColor &&
+    myRemainingClock !== null &&
+    myRemainingClock > 0 &&
+    myRemainingClock < 10_000;
+
+  useEffect(() => {
+    if (!isMyLowTime || myRemainingClock === null) {
+      lastLowTimeSecRef.current = null;
+      return;
+    }
+    const sec = Math.floor(myRemainingClock / 1000);
+    if (lastLowTimeSecRef.current !== sec) {
+      lastLowTimeSecRef.current = sec;
+      playChessSound('lowTime');
+    }
+  }, [isMyLowTime, myRemainingClock]);
 
   const reconnectRemainingSec = disconnectDeadline
     ? Math.max(0, Math.ceil((disconnectDeadline - nowMs) / 1000))
@@ -242,7 +271,11 @@ export function GameRoomPage({
           </div>
           <div
             className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
-              topActive ? 'bg-[#4ADE80] text-[#05140A]' : 'bg-zinc-900 text-zinc-300'
+              topActive
+                ? topClock < 10_000
+                  ? 'bg-red-500 text-white'
+                  : 'bg-[#4ADE80] text-[#05140A]'
+                : 'bg-zinc-900 text-zinc-300'
             }`}
           >
             {formatClock(topClock)}
@@ -253,6 +286,7 @@ export function GameRoomPage({
           fen={game.fen}
           playerColor={myColor}
           interactive={!isSpectator && game.status === 'ACTIVE' && !ended}
+          allowPremove={!isSpectator && game.status === 'ACTIVE' && !ended}
           lastMove={lastMove}
           onMove={handleMove}
         />
@@ -269,7 +303,11 @@ export function GameRoomPage({
           </div>
           <div
             className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
-              bottomActive ? 'bg-[#4ADE80] text-[#05140A]' : 'bg-zinc-900 text-zinc-300'
+              bottomActive
+                ? bottomClock < 10_000
+                  ? 'bg-red-500 text-white'
+                  : 'bg-[#4ADE80] text-[#05140A]'
+                : 'bg-zinc-900 text-zinc-300'
             }`}
           >
             {formatClock(bottomClock)}
@@ -303,6 +341,13 @@ export function GameRoomPage({
             >
               <Microscope className="h-4 w-4" />
               Maçı İncele (Analiz)
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowResultModal(true)}
+              className="mt-2 w-full rounded-xl border border-[#4ADE80]/40 py-2 text-xs font-semibold text-[#4ADE80] hover:bg-[#4ADE80]/10"
+            >
+              Sonuç Ekranını Göster
             </button>
           </div>
         )}
@@ -424,6 +469,30 @@ export function GameRoomPage({
           )}
         </div>
       </aside>
+
+      {ended && (
+        <MatchResultModal
+          open={showResultModal}
+          result={ended.result}
+          termination={ended.termination}
+          viewerColor={myColor}
+          whiteName={game.white.username}
+          blackName={game.black.username}
+          whiteRating={game.white.rating}
+          blackRating={game.black.rating}
+          whiteRatingDelta={ended.whiteRatingDelta}
+          blackRatingDelta={ended.blackRatingDelta}
+          onReview={() => {
+            setShowResultModal(false);
+            onReviewGame(gameId);
+          }}
+          onExit={() => {
+            setShowResultModal(false);
+            onExit();
+          }}
+          onClose={() => setShowResultModal(false)}
+        />
+      )}
     </div>
   );
 }

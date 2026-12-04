@@ -1,36 +1,88 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { PromotionPiece } from '@chessing/shared';
-import { Camera, Cpu } from 'lucide-react';
-import { ChessBoard3D, type CameraPreset } from './ChessBoard3D.tsx';
+import { Camera, Cpu, Volume2, VolumeX } from 'lucide-react';
+import { getPremoveTargets } from '../lib/premove.ts';
+import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
+import { ChessBoard3D, type BoardArrow, type CameraPreset } from './ChessBoard3D.tsx';
 
 const UNICODE_PIECES: Record<string, string> = {
-  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
+  wp: '♙',
+  wn: '♘',
+  wb: '♗',
+  wr: '♖',
+  wq: '♕',
+  wk: '♔',
+  bp: '♟',
+  bn: '♞',
+  bb: '♝',
+  br: '♜',
+  bq: '♛',
+  bk: '♚',
 };
 
 interface ChessBoardInteractiveProps {
   fen: string;
   playerColor: 'w' | 'b' | null;
   interactive: boolean;
+  allowPremove?: boolean;
   lastMove?: { from: Square; to: Square } | null;
   onMove: (move: { from: Square; to: Square; promotion?: PromotionPiece }) => void;
+}
+
+function squareToBoardPercent(
+  sq: Square,
+  flipped: boolean,
+): { x: number; y: number } {
+  const file = sq.charCodeAt(0) - 97;
+  const rank = Number(sq[1]) - 1;
+  const col = flipped ? 7 - file : file;
+  const row = flipped ? rank : 7 - rank;
+  return {
+    x: col * 100 + 50,
+    y: row * 100 + 50,
+  };
 }
 
 export function ChessBoardInteractive({
   fen,
   playerColor,
   interactive,
+  allowPremove = false,
   lastMove,
   onMove,
 }: ChessBoardInteractiveProps) {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
-  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
+    null,
+  );
+  const [queuedPremove, setQueuedPremove] = useState<{
+    from: Square;
+    to: Square;
+    promotion?: PromotionPiece;
+  } | null>(null);
+  const [markedSquares, setMarkedSquares] = useState<Set<Square>>(() => new Set());
+  const [arrows, setArrows] = useState<BoardArrow[]>([]);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>(
     playerColor === 'b' ? 'black' : 'white',
   );
   const [performanceMode, setPerformanceMode] = useState(false);
   const [use2DFallback, setUse2DFallback] = useState(false);
+  const [muted, setMuted] = useState(() => isSoundMuted());
+
+  // 2D Drag & right-click pointer state
+  const board2DRef = useRef<HTMLDivElement | null>(null);
+  const [drag2D, setDrag2D] = useState<{
+    from: Square;
+    glyph: string;
+    color: 'w' | 'b';
+    startX: number;
+    startY: number;
+    x: number;
+    y: number;
+    active: boolean;
+  } | null>(null);
+  const rightDown2DRef = useRef<Square | null>(null);
 
   const chess = useMemo(() => {
     try {
@@ -40,50 +92,270 @@ export function ChessBoardInteractive({
     }
   }, [fen]);
 
-  const legalTargets = useMemo(() => {
-    if (!selectedSquare || !interactive) return new Set<Square>();
-    const moves = chess.moves({ square: selectedSquare, verbose: true });
-    return new Set(moves.map((m) => m.to));
-  }, [chess, selectedSquare, interactive]);
+  const turn = chess.turn();
+  const isPremoveMode = allowPremove && playerColor !== null && turn !== playerColor;
+  const canInteractNow = interactive && (!playerColor || turn === playerColor);
 
-  function handleSquareClick(sq: Square) {
-    if (!interactive) return;
+  // Execute queued premove immediately once it becomes the player's turn
+  useEffect(() => {
+    if (!queuedPremove || !interactive || !playerColor || turn !== playerColor) return;
 
-    const turn = chess.turn();
-    if (playerColor && turn !== playerColor) return;
+    const premoveToRun = queuedPremove;
+    setQueuedPremove(null);
+    setSelectedSquare(null);
 
-    if (selectedSquare && legalTargets.has(sq)) {
-      const piece = chess.get(selectedSquare);
-      const targetRank = sq[1];
+    try {
+      const check = new Chess(fen);
+      const legal = check.move(premoveToRun);
+      if (legal) {
+        onMove(premoveToRun);
+      }
+    } catch {
+      // Premove became illegal after opponent move; ignore silently
+    }
+  }, [fen, turn, interactive, playerColor, queuedPremove, onMove]);
+
+  const targetSquares = useMemo(() => {
+    if (!selectedSquare) return new Set<Square>();
+    if (canInteractNow) {
+      const moves = chess.moves({ square: selectedSquare, verbose: true });
+      return new Set(moves.map((m) => m.to));
+    }
+    if (isPremoveMode && playerColor) {
+      return getPremoveTargets(fen, selectedSquare, playerColor);
+    }
+    return new Set<Square>();
+  }, [chess, fen, selectedSquare, canInteractNow, isPremoveMode, playerColor]);
+
+  function clearAnnotations() {
+    setMarkedSquares((prev) => (prev.size === 0 ? prev : new Set()));
+    setArrows((prev) => (prev.length === 0 ? prev : []));
+  }
+
+  function toggleMarkedSquare(sq: Square) {
+    setQueuedPremove(null);
+    setMarkedSquares((prev) => {
+      const next = new Set(prev);
+      if (next.has(sq)) next.delete(sq);
+      else next.add(sq);
+      return next;
+    });
+  }
+
+  function toggleArrow(from: Square, to: Square) {
+    setQueuedPremove(null);
+    setArrows((prev) => {
+      const idx = prev.findIndex((a) => a.from === from && a.to === to);
+      if (idx >= 0) {
+        return [...prev.slice(0, idx), ...prev.slice(idx + 1)];
+      }
+      return [...prev, { from, to }];
+    });
+  }
+
+  function tryCommitMoveOrPremove(from: Square, to: Square): boolean {
+    if (from === to) return false;
+
+    if (canInteractNow) {
+      const moves = chess.moves({ square: from, verbose: true });
+      const matching = moves.find((m) => m.to === to);
+      if (!matching) return false;
+
+      const piece = chess.get(from);
+      const targetRank = to[1];
       const isPromotion =
         piece?.type === 'p' &&
         ((piece.color === 'w' && targetRank === '8') ||
           (piece.color === 'b' && targetRank === '1'));
 
       if (isPromotion) {
-        setPendingPromotion({ from: selectedSquare, to: sq });
+        setPendingPromotion({ from, to });
       } else {
-        onMove({ from: selectedSquare, to: sq });
+        onMove({ from, to });
       }
       setSelectedSquare(null);
-      return;
+      return true;
+    }
+
+    if (isPremoveMode && playerColor) {
+      const premoveTargets = getPremoveTargets(fen, from, playerColor);
+      if (!premoveTargets.has(to)) return false;
+
+      const piece = chess.get(from);
+      const targetRank = to[1];
+      const isPromotion =
+        piece?.type === 'p' &&
+        ((piece.color === 'w' && targetRank === '8') ||
+          (piece.color === 'b' && targetRank === '1'));
+
+      setQueuedPremove({
+        from,
+        to,
+        ...(isPromotion ? { promotion: 'q' } : {}),
+      });
+      playChessSound('premove');
+      setSelectedSquare(null);
+      return true;
+    }
+
+    return false;
+  }
+
+  function canDragSquare(sq: Square): boolean {
+    if (!canInteractNow && !isPremoveMode) return false;
+    const piece = chess.get(sq);
+    if (!piece) return false;
+    if (canInteractNow) {
+      return !playerColor || piece.color === turn;
+    }
+    return Boolean(isPremoveMode && playerColor && piece.color === playerColor);
+  }
+
+  function handleSquareClick(sq: Square) {
+    clearAnnotations();
+    if (!canInteractNow && !isPremoveMode) return;
+
+    if (selectedSquare && targetSquares.has(sq)) {
+      if (tryCommitMoveOrPremove(selectedSquare, sq)) {
+        return;
+      }
     }
 
     const clickedPiece = chess.get(sq);
-    if (clickedPiece && clickedPiece.color === turn && (!playerColor || clickedPiece.color === playerColor)) {
+    const ownsPiece = canInteractNow
+      ? clickedPiece && clickedPiece.color === turn && (!playerColor || clickedPiece.color === playerColor)
+      : isPremoveMode && playerColor && clickedPiece && clickedPiece.color === playerColor;
+
+    if (ownsPiece) {
+      if (queuedPremove && queuedPremove.from === sq) {
+        setQueuedPremove(null);
+      }
       setSelectedSquare(sq === selectedSquare ? null : sq);
     } else {
       setSelectedSquare(null);
+      if (isPremoveMode) setQueuedPremove(null);
     }
+  }
+
+  function handleSquareDrop(from: Square, to: Square) {
+    clearAnnotations();
+    tryCommitMoveOrPremove(from, to);
+  }
+
+  function handleToggleMute() {
+    const next = !muted;
+    setMuted(next);
+    setSoundMuted(next);
   }
 
   const show2D = use2DFallback;
   const board = chess.board();
   const flipped = cameraPreset === 'black';
 
+  function get2DSquareFromClient(clientX: number, clientY: number): Square | null {
+    const el = board2DRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    ) {
+      return null;
+    }
+    const col = Math.min(7, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 8)));
+    const row = Math.min(7, Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * 8)));
+    const r = flipped ? 7 - row : row;
+    const c = flipped ? 7 - col : col;
+    return `${String.fromCharCode(97 + c)}${8 - r}` as Square;
+  }
+
+  function handle2DPointerDown(e: PointerEvent<HTMLDivElement>) {
+    const sq = get2DSquareFromClient(e.clientX, e.clientY);
+    if (!sq) return;
+
+    if (e.button === 2) {
+      rightDown2DRef.current = sq;
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    const cell = chess.get(sq);
+    if (cell && canDragSquare(sq)) {
+      const glyph = UNICODE_PIECES[`${cell.color}${cell.type}`];
+      if (glyph) {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore capture errors
+        }
+        setDrag2D({
+          from: sq,
+          glyph,
+          color: cell.color,
+          startX: e.clientX,
+          startY: e.clientY,
+          x: e.clientX,
+          y: e.clientY,
+          active: false,
+        });
+        return;
+      }
+    }
+
+    handleSquareClick(sq);
+  }
+
+  function handle2DPointerMove(e: PointerEvent<HTMLDivElement>) {
+    if (!drag2D) return;
+    const moved = Math.hypot(e.clientX - drag2D.startX, e.clientY - drag2D.startY);
+    setDrag2D((prev) =>
+      prev
+        ? {
+            ...prev,
+            x: e.clientX,
+            y: e.clientY,
+            active: prev.active || moved > 6,
+          }
+        : null,
+    );
+  }
+
+  function handle2DPointerUp(e: PointerEvent<HTMLDivElement>) {
+    if (e.button === 2) {
+      const upSq = get2DSquareFromClient(e.clientX, e.clientY);
+      const downSq = rightDown2DRef.current;
+      rightDown2DRef.current = null;
+      if (downSq && upSq) {
+        if (downSq === upSq) toggleMarkedSquare(upSq);
+        else toggleArrow(downSq, upSq);
+      }
+      return;
+    }
+
+    if (e.button !== 0 || !drag2D) return;
+
+    const currentDrag = drag2D;
+    setDrag2D(null);
+    const targetSq = get2DSquareFromClient(e.clientX, e.clientY);
+
+    if (currentDrag.active && targetSq && targetSq !== currentDrag.from) {
+      clearAnnotations();
+      tryCommitMoveOrPremove(currentDrag.from, targetSq);
+    } else if (!currentDrag.active) {
+      handleSquareClick(currentDrag.from);
+    }
+  }
+
+  function handle2DContextMenu(e: MouseEvent<HTMLDivElement>) {
+    e.preventDefault();
+  }
+
   return (
     <div className="relative space-y-3">
-      {/* Camera & Performance Mode Controls */}
+      {/* Camera, Audio & Performance Mode Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/90 p-1">
           <Camera className="ml-2 h-3.5 w-3.5 text-[#4ADE80]" />
@@ -109,7 +381,21 @@ export function ChessBoardInteractive({
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            title={muted ? 'Sesi Aç' : 'Sesi Kapat'}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold transition ${
+              muted
+                ? 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-white'
+                : 'border-[#4ADE80]/40 bg-[#1B3B28]/40 text-[#4ADE80]'
+            }`}
+          >
+            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            {muted ? 'Sessiz' : 'Ses'}
+          </button>
+
           <button
             type="button"
             onClick={() => setPerformanceMode((v) => !v)}
@@ -133,20 +419,50 @@ export function ChessBoardInteractive({
         </div>
       </div>
 
-      {/* 3D WebGL Board or 2D Interactive Fallback */}
+      {/* Premove Indicator Banner */}
+      {queuedPremove && (
+        <div className="flex items-center justify-between rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-1.5 text-xs font-semibold text-sky-300">
+          <span>
+            Ön hamle hazır: <strong className="font-mono-tabular">{queuedPremove.from} → {queuedPremove.to}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setQueuedPremove(null)}
+            className="rounded-md bg-sky-400/20 px-2 py-0.5 text-[11px] font-bold text-sky-200 hover:bg-sky-400/30"
+          >
+            İptal Et
+          </button>
+        </div>
+      )}
+
+      {/* 3D WebGL Board or 2D Interactive Board */}
       {!show2D ? (
         <ChessBoard3D
           fen={fen}
           selectedSquare={selectedSquare}
-          legalTargets={legalTargets}
+          legalTargets={targetSquares}
           lastMove={lastMove}
+          premove={queuedPremove}
+          markedSquares={markedSquares}
+          arrows={arrows}
           cameraPreset={cameraPreset}
           performanceMode={performanceMode}
+          canDragSquare={canDragSquare}
           onSquareClick={handleSquareClick}
+          onSquareDrop={handleSquareDrop}
+          onRightClickSquare={toggleMarkedSquare}
+          onRightArrow={toggleArrow}
           onWebGLError={() => setUse2DFallback(true)}
         />
       ) : (
-        <div className="mx-auto grid aspect-square w-full max-w-[560px] grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border border-zinc-800 select-none">
+        <div
+          ref={board2DRef}
+          onPointerDown={handle2DPointerDown}
+          onPointerMove={handle2DPointerMove}
+          onPointerUp={handle2DPointerUp}
+          onContextMenu={handle2DContextMenu}
+          className="relative mx-auto grid aspect-square w-full max-w-[560px] touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border border-zinc-800 select-none"
+        >
           {Array.from({ length: 64 }).map((_, idx) => {
             const r = flipped ? 7 - Math.floor(idx / 8) : Math.floor(idx / 8);
             const c = flipped ? 7 - (idx % 8) : idx % 8;
@@ -155,35 +471,46 @@ export function ChessBoardInteractive({
             const isLight = (r + c) % 2 === 0;
             const isSel = selectedSquare === sq;
             const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
-            const isLeg = legalTargets.has(sq);
-            const glyph = cell ? UNICODE_PIECES[`${cell.color}${cell.type}`] : null;
+            const isPremove = queuedPremove && (queuedPremove.from === sq || queuedPremove.to === sq);
+            const isMarked = markedSquares.has(sq);
+            const isLeg = targetSquares.has(sq);
+            const isDraggedSource = drag2D?.active && drag2D.from === sq;
+            const glyph = cell && !isDraggedSource ? UNICODE_PIECES[`${cell.color}${cell.type}`] : null;
 
             return (
               <button
                 key={sq}
                 type="button"
-                onClick={() => handleSquareClick(sq)}
+                aria-label={sq}
                 className={`relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden text-[clamp(1.35rem,5vw,2.25rem)] leading-none ${
-                  isSel
-                    ? 'bg-[#4ADE80]/60'
-                    : isLast
-                      ? isLight
-                        ? 'bg-[#EAB308]/45'
-                        : 'bg-[#A16207]/60'
-                      : isLight
-                        ? 'bg-[#D4D8DD]'
-                        : 'bg-[#2C4A3B]'
+                  isPremove
+                    ? 'bg-sky-400/55'
+                    : isMarked
+                      ? 'bg-[#F97316]/65'
+                      : isSel
+                        ? 'bg-[#4ADE80]/60'
+                        : isLast
+                          ? isLight
+                            ? 'bg-[#EAB308]/45'
+                            : 'bg-[#A16207]/60'
+                          : isLight
+                            ? 'bg-[#D4D8DD]'
+                            : 'bg-[#2C4A3B]'
                 }`}
               >
                 {isLeg && (
-                  <span className="pointer-events-none absolute h-4 w-4 rounded-full bg-[#4ADE80]/80" />
+                  <span
+                    className={`pointer-events-none absolute h-4 w-4 rounded-full ${
+                      isPremoveMode ? 'bg-sky-400/80' : 'bg-[#4ADE80]/80'
+                    }`}
+                  />
                 )}
                 {glyph && (
                   <span
                     className={
                       cell!.color === 'w'
-                        ? 'relative leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
-                        : 'relative leading-none text-zinc-950'
+                        ? 'pointer-events-none relative leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
+                        : 'pointer-events-none relative leading-none text-zinc-950'
                     }
                   >
                     {glyph}
@@ -192,6 +519,69 @@ export function ChessBoardInteractive({
               </button>
             );
           })}
+
+          {/* 2D SVG Tactical Right-Click Arrows */}
+          {arrows.length > 0 && (
+            <svg
+              viewBox="0 0 800 800"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              <defs>
+                <marker
+                  id="chessing-arrow-head"
+                  markerWidth="4"
+                  markerHeight="4"
+                  refX="2.7"
+                  refY="2"
+                  orient="auto"
+                >
+                  <polygon points="0 0, 4 2, 0 4" fill="rgba(249, 115, 22, 0.88)" />
+                </marker>
+              </defs>
+              {arrows.map((arrow) => {
+                const start = squareToBoardPercent(arrow.from, flipped);
+                const end = squareToBoardPercent(arrow.to, flipped);
+                const dx = end.x - start.x;
+                const dy = end.y - start.y;
+                const len = Math.hypot(dx, dy);
+                if (len < 10) return null;
+                const shorten = 22;
+                const ex = end.x - (dx / len) * shorten;
+                const ey = end.y - (dy / len) * shorten;
+                return (
+                  <line
+                    key={`${arrow.from}-${arrow.to}`}
+                    x1={start.x}
+                    y1={start.y}
+                    x2={ex}
+                    y2={ey}
+                    stroke="rgba(249, 115, 22, 0.88)"
+                    strokeWidth="16"
+                    strokeLinecap="round"
+                    markerEnd="url(#chessing-arrow-head)"
+                  />
+                );
+              })}
+            </svg>
+          )}
+        </div>
+      )}
+
+      {/* Floating dragged piece ghost for 2D Drag & Drop */}
+      {drag2D?.active && (
+        <div
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 text-5xl leading-none select-none"
+          style={{ left: drag2D.x, top: drag2D.y }}
+        >
+          <span
+            className={
+              drag2D.color === 'w'
+                ? 'text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.85)]'
+                : 'text-zinc-950 drop-shadow-[0_2px_4px_rgba(255,255,255,0.45)]'
+            }
+          >
+            {drag2D.glyph}
+          </span>
         </div>
       )}
 
