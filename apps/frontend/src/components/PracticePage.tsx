@@ -3,6 +3,7 @@ import { Chess, type Square } from 'chess.js';
 import type { GameReviewDTO, GameReviewMoveDTO, PromotionPiece } from '@chessing/shared';
 import { ArrowLeft, Bot, Microscope, RotateCcw, Trophy } from 'lucide-react';
 import { pickBotMove, type BotDifficulty } from '../lib/bot-ai.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import { playChessSound, playSoundForSan } from '../lib/sound.ts';
 import type { ThemePalette } from '../lib/theme.ts';
 import { ChessBoardInteractive } from './ChessBoardInteractive.tsx';
@@ -21,6 +22,7 @@ export function PracticePage({
   onExit,
   onReviewPractice,
 }: PracticePageProps) {
+  const { t } = useI18n();
   const [difficulty, setDifficulty] = useState<BotDifficulty>('medium');
   const [fen, setFen] = useState(() => new Chess().fen());
   const [moves, setMoves] = useState<GameReviewMoveDTO[]>([]);
@@ -33,15 +35,15 @@ export function PracticePage({
   const gameOver = chess.isGameOver();
   const statusText = chess.isCheckmate()
     ? chess.turn() === 'w'
-      ? 'Şah Mat — Yapay Zeka Kazandı'
-      : 'Şah Mat — Tebrikler, Kazandın!'
+      ? t('aiMateLost')
+      : t('aiMateWon')
     : chess.isDraw()
-      ? 'Beraberlik'
+      ? t('drawText')
       : thinking
-        ? 'Yapay Zeka Düşünüyor...'
+        ? t('aiThinking')
         : chess.turn() === 'w'
-          ? 'Sıra Sende (Beyaz)'
-          : 'Sıra Yapay Zekada (Siyah)';
+          ? t('yourTurnWhite')
+          : t('aiTurnBlack');
 
   useEffect(() => {
     const cur = new Chess(fen);
@@ -184,11 +186,11 @@ export function PracticePage({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            Lobiye Dön
+            {t('backToLobby')}
           </button>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4ADE80]/15 px-3 py-1 text-xs font-bold text-[#4ADE80]">
             <Bot className="h-3.5 w-3.5" />
-            3D Yapay Zeka Antrenmanı
+            {t('aiModeBadge')}
           </span>
         </div>
 
@@ -204,18 +206,20 @@ export function PracticePage({
 
       <aside className="space-y-4">
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
-          <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">Durum</div>
+          <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            {t('statusLabel')}
+          </div>
           <div className="mt-1 text-lg font-bold text-white">{statusText}</div>
 
           <div className="mt-4 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            Zorluk Seviyesi
+            {t('difficultyLabel')}
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {(
               [
-                ['easy', 'Başlangıç'],
-                ['medium', 'Orta'],
-                ['hard', 'Usta'],
+                ['easy', t('diffEasy')],
+                ['medium', t('diffMedium')],
+                ['hard', t('diffHard')],
               ] as const
             ).map(([lvl, label]) => (
               <button
@@ -240,7 +244,7 @@ export function PracticePage({
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] hover:bg-[#86EFAC]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Yeni Antrenman Başlat
+              {t('startNewPractice')}
             </button>
 
             <button
@@ -250,7 +254,7 @@ export function PracticePage({
               className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} py-2.5 text-xs font-bold text-[#4ADE80] hover:border-[#4ADE80] disabled:opacity-40`}
             >
               <Microscope className="h-3.5 w-3.5" />
-              Maçı İncele (Analiz)
+              {t('reviewMatchBtn')}
             </button>
 
             {gameOver && (
@@ -260,7 +264,7 @@ export function PracticePage({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 py-2.5 text-xs font-bold text-[#4ADE80] hover:bg-[#1B3B28]/70"
               >
                 <Trophy className="h-3.5 w-3.5" />
-                Maç Sonucunu Göster
+                {t('showMatchResult')}
               </button>
             )}
           </div>
@@ -268,11 +272,11 @@ export function PracticePage({
 
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <div className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            Hamleler
+            {t('movesTitle')}
           </div>
-          <div className="max-h-64 space-y-1 overflow-y-auto text-xs">
+          <div dir="ltr" className="max-h-64 space-y-1 overflow-y-auto text-xs">
             {moves.length === 0 ? (
-              <p className="text-zinc-500">Beyaz taşlarla ilk hamleni yap.</p>
+              <p className="text-zinc-500">{t('makeFirstMoveWhite')}</p>
             ) : (
               Array.from({ length: Math.ceil(moves.length / 2) }).map((_, idx) => (
                 <div

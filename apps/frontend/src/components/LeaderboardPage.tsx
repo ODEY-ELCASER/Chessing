@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { LeaderboardCategory, LeaderboardEntryDTO } from '@chessing/shared';
 import { Trophy } from 'lucide-react';
 import { fetchLeaderboard } from '../lib/api.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import type { ThemePalette } from '../lib/theme.ts';
 
 interface LeaderboardPageProps {
@@ -9,14 +10,14 @@ interface LeaderboardPageProps {
   onOpenProfile: (username: string) => void;
 }
 
-const TABS: Array<{ id: LeaderboardCategory; label: string }> = [
-  { id: 'OVERALL', label: 'Genel (En Yüksek ELO)' },
-  { id: 'BULLET', label: 'Bullet' },
-  { id: 'BLITZ', label: 'Blitz' },
-  { id: 'RAPID', label: 'Rapid' },
-];
-
 export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) {
+  const { t } = useI18n();
+  const tabs: Array<{ id: LeaderboardCategory; label: string }> = [
+    { id: 'OVERALL', label: t('tabOverall') },
+    { id: 'BULLET', label: 'Bullet' },
+    { id: 'BLITZ', label: 'Blitz' },
+    { id: 'RAPID', label: 'Rapid' },
+  ];
   const [category, setCategory] = useState<LeaderboardCategory>('OVERALL');
   const [entries, setEntries] = useState<LeaderboardEntryDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,26 +45,26 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Trophy className="h-7 w-7 text-[#4ADE80]" />
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">Liderlik Tablosu</h1>
+          <h1 className="text-2xl font-bold text-white sm:text-3xl">{t('leaderboardTitle')}</h1>
         </div>
 
         <div
           className={`flex flex-wrap gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} p-1.5`}
         >
-          {TABS.map((t) => {
-            const active = category === t.id;
+          {tabs.map((tab) => {
+            const active = category === tab.id;
             return (
               <button
-                key={t.id}
+                key={tab.id}
                 type="button"
-                onClick={() => setCategory(t.id)}
+                onClick={() => setCategory(tab.id)}
                 className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
                   active
                     ? 'bg-[#4ADE80] text-[#05140A]'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                {t.label}
+                {tab.label}
               </button>
             );
           })}
@@ -73,16 +74,16 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
       <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
         <div className="mb-3 grid grid-cols-[48px_1fr_130px_90px] items-center px-4 text-xs font-bold uppercase tracking-wider text-zinc-500">
           <span>#</span>
-          <span>Oyuncu</span>
-          <span className="text-right">Toplam Maç</span>
-          <span className="text-right">ELO</span>
+          <span>{t('colPlayer')}</span>
+          <span className="text-right">{t('colTotalGames')}</span>
+          <span className="text-right">{t('colElo')}</span>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-zinc-400">Sıralama yükleniyor...</div>
+          <div className="py-12 text-center text-sm text-zinc-400">{t('leaderboardLoading')}</div>
         ) : entries.length === 0 ? (
           <div className="py-12 text-center text-sm text-zinc-400">
-            Bu kategoride henüz kayıtlı oyuncu yok.
+            {t('leaderboardEmpty')}
           </div>
         ) : (
           <div className="space-y-2">
@@ -116,7 +117,9 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
                   <span className="truncate text-sm font-bold text-white">{row.username}</span>
                 </div>
 
-                <span className="text-right text-sm text-zinc-400">{row.gamesPlayed} maç</span>
+                <span className="text-right text-sm text-zinc-400">
+                  {t('matchCountUnit', { count: row.gamesPlayed })}
+                </span>
                 <span className="font-mono-tabular text-right text-lg font-bold text-[#4ADE80]">
                   {row.rating}
                 </span>

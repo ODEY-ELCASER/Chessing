@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { LanguageSelector, useI18n } from '../lib/i18n.tsx';
 import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.ts';
 
@@ -11,6 +12,7 @@ interface AuthScreenProps {
  * Pure-black Auth page with black input fields and light-green (#4ADE80) action buttons.
  */
 export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +25,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) {
-      setError('Supabase yapılandırması (.env) eksik.');
+      setError(t('supabaseMissing'));
       return;
     }
 
@@ -51,11 +53,11 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
         if (data.session) {
           onSuccess?.();
         } else {
-          setInfo('Kayıt başarılı! Lütfen e-posta adresine gelen doğrulama bağlantısını onayla.');
+          setInfo(t('registerCheckEmail'));
         }
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Kimlik doğrulama başarısız.');
+      setError(err instanceof Error ? err.message : t('authFailed'));
     } finally {
       setLoading(false);
     }
@@ -63,7 +65,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
 
   async function handleOAuth(provider: 'google' | 'github') {
     if (!supabase) {
-      setError('Supabase yapılandırması (.env) eksik.');
+      setError(t('supabaseMissing'));
       return;
     }
     setError(null);
@@ -79,7 +81,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
       });
       if (oauthError) {
         const msg = oauthError.message.toLowerCase().includes('not enabled')
-          ? `${provider === 'google' ? 'Google' : 'GitHub'} ile giriş henüz Supabase Authentication -> Providers panelinden açılmamış.`
+          ? t('oauthNotEnabled', { provider: provider === 'google' ? 'Google' : 'GitHub' })
           : oauthError.message;
         setError(msg);
       }
@@ -89,7 +91,11 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#050507] px-4 py-10 text-zinc-100">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#050507] px-4 py-10 text-zinc-100">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <LanguageSelector />
+      </div>
+
       <div className="mb-6 flex items-center gap-3">
         <CrossedPawnsLogo size={54} glow />
         <span className="font-signature text-5xl text-white">Chessing</span>
@@ -110,7 +116,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
                 : 'bg-[#050507] text-zinc-400 hover:text-white'
             }`}
           >
-            Giriş Yap
+            {t('loginTab')}
           </button>
           <button
             type="button"
@@ -125,7 +131,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
                 : 'bg-[#050507] text-zinc-400 hover:text-white'
             }`}
           >
-            Kayıt Ol
+            {t('registerTab')}
           </button>
         </div>
 
@@ -133,7 +139,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           {mode === 'register' && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                Kullanıcı Adı (isteğe bağlı)
+                {t('usernameOptional')}
               </label>
               <input
                 type="text"
@@ -149,7 +155,9 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">E-posta Adresi</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              {t('emailLabel')}
+            </label>
             <input
               type="email"
               required
@@ -161,7 +169,9 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Şifre</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              {t('passwordLabel')}
+            </label>
             <input
               type="password"
               required
@@ -175,7 +185,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
 
           {!isSupabaseConfigured && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">
-              Supabase .env bilgileri eksik.
+              {t('supabaseMissing')}
             </div>
           )}
 
@@ -196,13 +206,13 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
             disabled={loading}
             className="w-full rounded-xl bg-[#4ADE80] py-3 text-sm font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
           >
-            {loading ? 'İşleniyor...' : mode === 'login' ? 'Giriş Yap' : 'Hesap Oluştur'}
+            {loading ? t('processing') : mode === 'login' ? t('loginTab') : t('createAccount')}
           </button>
         </form>
 
         <div className="my-5 flex items-center gap-3 text-xs text-zinc-500">
           <div className="h-px flex-1 bg-[#1E2026]" />
-          <span>veya hızlı giriş</span>
+          <span>{t('orQuickLogin')}</span>
           <div className="h-px flex-1 bg-[#1E2026]" />
         </div>
 
@@ -213,7 +223,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
             onClick={() => handleOAuth('google')}
             className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
           >
-            {oauthLoading === 'google' ? 'Yönlendiriliyor...' : 'Google ile Gir'}
+            {oauthLoading === 'google' ? t('redirecting') : t('googleLogin')}
           </button>
           <button
             type="button"
@@ -221,7 +231,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
             onClick={() => handleOAuth('github')}
             className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
           >
-            {oauthLoading === 'github' ? 'Yönlendiriliyor...' : 'GitHub ile Gir'}
+            {oauthLoading === 'github' ? t('redirecting') : t('githubLogin')}
           </button>
         </div>
       </div>

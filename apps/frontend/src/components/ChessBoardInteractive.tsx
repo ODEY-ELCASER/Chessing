@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEven
 import { Chess, type Square } from 'chess.js';
 import type { PromotionPiece } from '@chessing/shared';
 import { Camera, Cpu, Volume2, VolumeX } from 'lucide-react';
+import { useI18n } from '../lib/i18n.tsx';
 import { getPremoveTargets } from '../lib/premove.ts';
 import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
 import { ChessBoard3D, type BoardArrow, type CameraPreset } from './ChessBoard3D.tsx';
@@ -52,6 +53,7 @@ export function ChessBoardInteractive({
   lastMove,
   onMove,
 }: ChessBoardInteractiveProps) {
+  const { t } = useI18n();
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
     null,
@@ -361,9 +363,9 @@ export function ChessBoardInteractive({
           <Camera className="ml-2 h-3.5 w-3.5 text-[#4ADE80]" />
           {(
             [
-              ['white', 'Beyaz Açısı'],
-              ['black', 'Siyah Açısı'],
-              ['free', 'Serbest 3D'],
+              ['white', t('camWhite')],
+              ['black', t('camBlack')],
+              ['free', t('camFree')],
             ] as const
           ).map(([preset, label]) => (
             <button
@@ -385,7 +387,7 @@ export function ChessBoardInteractive({
           <button
             type="button"
             onClick={handleToggleMute}
-            title={muted ? 'Sesi Aç' : 'Sesi Kapat'}
+            title={muted ? t('soundOn') : t('soundOff')}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold transition ${
               muted
                 ? 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-white'
@@ -393,7 +395,7 @@ export function ChessBoardInteractive({
             }`}
           >
             {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            {muted ? 'Sessiz' : 'Ses'}
+            {muted ? t('soundOff') : t('soundOn')}
           </button>
 
           <button
@@ -406,7 +408,7 @@ export function ChessBoardInteractive({
             }`}
           >
             <Cpu className="h-3.5 w-3.5" />
-            {performanceMode ? 'Performans Modu: Açık' : 'Performans Modu'}
+            {performanceMode ? t('perfModeOn') : t('perfMode')}
           </button>
 
           <button
@@ -414,7 +416,7 @@ export function ChessBoardInteractive({
             onClick={() => setUse2DFallback((v) => !v)}
             className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-semibold text-zinc-300 hover:border-[#4ADE80]"
           >
-            {show2D ? '3D Görünüme Geç' : '2D Görünüm'}
+            {show2D ? t('switchTo3D') : t('switchTo2D')}
           </button>
         </div>
       </div>
@@ -423,19 +425,23 @@ export function ChessBoardInteractive({
       {queuedPremove && (
         <div className="flex items-center justify-between rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-1.5 text-xs font-semibold text-sky-300">
           <span>
-            Ön hamle hazır: <strong className="font-mono-tabular">{queuedPremove.from} → {queuedPremove.to}</strong>
+            {t('premoveReady')}{' '}
+            <strong dir="ltr" className="font-mono-tabular">
+              {queuedPremove.from} → {queuedPremove.to}
+            </strong>
           </span>
           <button
             type="button"
             onClick={() => setQueuedPremove(null)}
             className="rounded-md bg-sky-400/20 px-2 py-0.5 text-[11px] font-bold text-sky-200 hover:bg-sky-400/30"
           >
-            İptal Et
+            {t('cancelBtn')}
           </button>
         </div>
       )}
 
-      {/* 3D WebGL Board or 2D Interactive Board */}
+      {/* 3D WebGL Board or 2D Interactive Board (always LTR coordinate space) */}
+      <div dir="ltr">
       {!show2D ? (
         <ChessBoard3D
           fen={fen}
@@ -566,6 +572,7 @@ export function ChessBoardInteractive({
           )}
         </div>
       )}
+      </div>
 
       {/* Floating dragged piece ghost for 2D Drag & Drop */}
       {drag2D?.active && (
@@ -589,14 +596,14 @@ export function ChessBoardInteractive({
       {pendingPromotion && (
         <div className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/75 backdrop-blur-sm">
           <div className="rounded-2xl border border-[#4ADE80]/40 bg-[#121417] p-6 text-center shadow-2xl">
-            <h3 className="mb-4 text-sm font-bold text-white">Piyon Terfisi Seç</h3>
+            <h3 className="mb-4 text-sm font-bold text-white">{t('choosePromotion')}</h3>
             <div className="flex gap-3">
               {(
                 [
-                  ['q', 'Vezir', '♕'],
-                  ['r', 'Kale', '♖'],
-                  ['b', 'Fil', '♗'],
-                  ['n', 'At', '♘'],
+                  ['q', t('pieceQueen'), '♕'],
+                  ['r', t('pieceRook'), '♖'],
+                  ['b', t('pieceBishop'), '♗'],
+                  ['n', t('pieceKnight'), '♘'],
                 ] as const
               ).map(([piece, label, icon]) => (
                 <button

@@ -6,7 +6,7 @@ import type {
   ThemeId,
   UserProfileDTO,
 } from '@chessing/shared';
-import { Lock, Microscope, Settings, Shield, UserCheck, UserPlus } from 'lucide-react';
+import { Globe, Lock, Microscope, Settings, Shield, UserCheck, UserPlus } from 'lucide-react';
 import {
   fetchUserGames,
   fetchUserProfile,
@@ -14,6 +14,7 @@ import {
   unfollowUser,
   updateSettings,
 } from '../lib/api.ts';
+import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
 
 interface ProfilePageProps {
@@ -26,28 +27,6 @@ interface ProfilePageProps {
   onReviewGame: (gameId: string) => void;
 }
 
-const PRIVACY_OPTIONS: Array<{
-  value: StatsVisibility;
-  title: string;
-  desc: string;
-}> = [
-  {
-    value: 'PUBLIC',
-    title: 'Herkese Açık',
-    desc: 'Tüm oyuncular ELO puanlarını ve maç istatistiklerini görebilir.',
-  },
-  {
-    value: 'HIDE_ALL',
-    title: 'Genel — Herkesten Gizle',
-    desc: 'İstatistiklerin ve geçmiş maçların diğer tüm kullanıcılardan gizlenir.',
-  },
-  {
-    value: 'HIDE_NON_FOLLOWING',
-    title: 'Sadece Takip Etmediğim Kişilerden Gizle',
-    desc: 'Yalnızca senin takip ettiğin oyuncular istatistiklerini görebilir.',
-  },
-];
-
 export function ProfilePage({
   viewer,
   targetUsername,
@@ -57,6 +36,28 @@ export function ProfilePage({
   onSelectTheme,
   onReviewGame,
 }: ProfilePageProps) {
+  const { lang, setLang, t } = useI18n();
+  const privacyOptions: Array<{
+    value: StatsVisibility;
+    title: string;
+    desc: string;
+  }> = [
+    {
+      value: 'PUBLIC',
+      title: t('privacyPublicTitle'),
+      desc: t('privacyPublicDesc'),
+    },
+    {
+      value: 'HIDE_ALL',
+      title: t('privacyHideAllTitle'),
+      desc: t('privacyHideAllDesc'),
+    },
+    {
+      value: 'HIDE_NON_FOLLOWING',
+      title: t('privacyHideNonFollowingTitle'),
+      desc: t('privacyHideNonFollowingDesc'),
+    },
+  ];
   const isOwnProfile = viewer.username === targetUsername;
   const [tab, setTab] = useState<'stats' | 'settings'>('stats');
   const [publicProfile, setPublicProfile] = useState<PublicProfileDTO | null>(null);
@@ -95,9 +96,9 @@ export function ProfilePage({
       });
       onProfileUpdated(updated);
       await loadProfile();
-      setSaveMessage('Ayarların kaydedildi.');
+      setSaveMessage(t('settingsSaved'));
     } catch (err) {
-      setSaveMessage(err instanceof Error ? err.message : 'Kaydedilemedi');
+      setSaveMessage(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -135,10 +136,13 @@ export function ProfilePage({
         {/* Username right below circular ring */}
         <h1 className="mt-4 text-2xl font-bold text-white">{displayName}</h1>
         <p className="mt-1 text-xs text-zinc-400">
-          {publicProfile?.followerCount ?? 0} Takipçi • {publicProfile?.followingCount ?? 0} Takip
+          {t('followersCount', {
+            followers: publicProfile?.followerCount ?? 0,
+            following: publicProfile?.followingCount ?? 0,
+          })}
           {publicProfile?.isMutualFriend && (
             <span className="ml-2 rounded-full bg-[#4ADE80]/15 px-2 py-0.5 text-[#4ADE80]">
-              Karşılıklı Arkadaş
+              {t('mutualFriend')}
             </span>
           )}
         </p>
@@ -152,12 +156,12 @@ export function ProfilePage({
             {publicProfile.isFollowing ? (
               <>
                 <UserCheck className="h-4 w-4" />
-                Takipten Çık
+                {t('unfollow')}
               </>
             ) : (
               <>
                 <UserPlus className="h-4 w-4" />
-                Takip Et
+                {t('followBtn')}
               </>
             )}
           </button>
@@ -174,7 +178,7 @@ export function ProfilePage({
                 tab === 'stats' ? 'bg-[#4ADE80] text-[#05140A]' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              İstatistikler
+              {t('statsTab')}
             </button>
             <button
               type="button"
@@ -186,7 +190,7 @@ export function ProfilePage({
               }`}
             >
               <Settings className="h-3.5 w-3.5" />
-              Ayarlar
+              {t('settingsTab')}
             </button>
           </div>
         )}
@@ -200,12 +204,12 @@ export function ProfilePage({
               >
                 <Lock className="h-7 w-7 text-[#4ADE80]" />
                 <p className="mt-3 text-sm font-semibold text-white">
-                  Bu kullanıcının istatistikleri gizli.
+                  {t('statsHiddenTitle')}
                 </p>
                 <p className="mt-1 text-xs text-zinc-400">
                   {publicProfile.statsVisibility === 'HIDE_NON_FOLLOWING'
-                    ? 'Yalnızca takip ettiği kişiler istatistikleri görebilir.'
-                    : 'Kullanıcı istatistiklerini herkesten gizlemeyi seçmiş.'}
+                    ? t('statsHiddenNonFollowing')
+                    : t('statsHiddenAll')}
                 </p>
               </div>
             ) : (
@@ -221,7 +225,12 @@ export function ProfilePage({
                         {r.rating}
                       </div>
                       <div className="mt-2 text-xs text-zinc-400">
-                        {r.wins}G / {r.losses}M / {r.draws}B • {r.gamesPlayed} maç
+                        {t('statsRecord', {
+                          w: r.wins,
+                          l: r.losses,
+                          d: r.draws,
+                          total: r.gamesPlayed,
+                        })}
                       </div>
                     </div>
                   ))}
@@ -230,7 +239,7 @@ export function ProfilePage({
                 {games.length > 0 && (
                   <div className="space-y-2 pt-2">
                     <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                      Son Maçlar
+                      {t('recentGamesTitle')}
                     </div>
                     {games.map((g) => (
                       <div
@@ -251,7 +260,7 @@ export function ProfilePage({
                           className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
                         >
                           <Microscope className="h-3.5 w-3.5" />
-                          İncele
+                          {t('inspectBtn')}
                         </button>
                       </div>
                     ))}
@@ -262,15 +271,15 @@ export function ProfilePage({
           </div>
         )}
 
-        {/* Settings Tab (Privacy + Theme) */}
+        {/* Settings Tab (Privacy + Language + Theme) */}
         {isOwnProfile && tab === 'settings' && (
           <div className="mt-7 w-full max-w-xl space-y-6">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-bold text-white">
                 <Shield className="h-4 w-4 text-[#4ADE80]" />
-                İstatistik Gizliliği
+                {t('statsPrivacyTitle')}
               </div>
-              {PRIVACY_OPTIONS.map((opt) => {
+              {privacyOptions.map((opt) => {
                 const active = visibility === opt.value;
                 return (
                   <button
@@ -291,24 +300,48 @@ export function ProfilePage({
             </div>
 
             <div className="space-y-3">
-              <div className="text-sm font-bold text-white">Arka Plan Teması</div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {THEME_LIST.map((t) => (
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <Globe className="h-4 w-4 text-[#4ADE80]" />
+                {t('languageSettingsTitle')}
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {LANGUAGES.map((l) => (
                   <button
-                    key={t.id}
+                    key={l.code}
                     type="button"
-                    onClick={() => onSelectTheme(t.id)}
+                    onClick={() => setLang(l.code)}
+                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                      lang === l.code
+                        ? 'border-[#4ADE80] bg-[#1B3B28]/60 text-white'
+                        : `${theme.borderClass} ${theme.elevatedClass} text-zinc-300 hover:border-zinc-500`
+                    }`}
+                  >
+                    <span>{l.label}</span>
+                    <span className="font-mono-tabular text-[10px] text-[#4ADE80]">{l.short}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-sm font-bold text-white">{t('backgroundTheme')}</div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {THEME_LIST.map((themeOpt) => (
+                  <button
+                    key={themeOpt.id}
+                    type="button"
+                    onClick={() => onSelectTheme(themeOpt.id)}
                     className={`flex items-center gap-2.5 rounded-xl border p-3 text-left text-xs font-semibold transition ${
-                      theme.id === t.id
+                      theme.id === themeOpt.id
                         ? 'border-[#4ADE80] bg-[#1B3B28]/50 text-white'
                         : `${theme.borderClass} ${theme.elevatedClass} text-zinc-300`
                     }`}
                   >
                     <span
                       className="h-4 w-4 shrink-0 rounded-full border border-zinc-500"
-                      style={{ backgroundColor: t.swatchHex }}
+                      style={{ backgroundColor: themeOpt.swatchHex }}
                     />
-                    <span className="truncate">{t.label.split(' ')[0]}</span>
+                    <span className="truncate">{themeOpt.label.split(' ')[0]}</span>
                   </button>
                 ))}
               </div>
@@ -326,7 +359,7 @@ export function ProfilePage({
               onClick={() => void handleSaveSettings()}
               className="w-full rounded-xl bg-[#4ADE80] py-3 text-sm font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
             >
-              {saving ? 'Kaydediliyor...' : 'Ayarları Kaydet'}
+              {saving ? t('saving') : t('saveSettings')}
             </button>
           </div>
         )}

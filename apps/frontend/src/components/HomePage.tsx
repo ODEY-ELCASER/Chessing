@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameSummaryDTO, UserProfileDTO } from '@chessing/shared';
 import { Swords, Trophy } from 'lucide-react';
 import { fetchUserGames } from '../lib/api.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import type { ThemePalette } from '../lib/theme.ts';
 import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
 import { MiniChessBoard2D } from './MiniChessBoard2D.tsx';
@@ -17,6 +18,7 @@ interface HomePageProps {
 const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: HomePageProps) {
+  const { t } = useI18n();
   const [recentGames, setRecentGames] = useState<GameSummaryDTO[]>([]);
   const [loadingGames, setLoadingGames] = useState(true);
 
@@ -49,11 +51,10 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
         >
           <CrossedPawnsLogo size={92} glow />
           <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Hoşgeldiniz, {profile.username}
+            {t('welcomeUser', { name: profile.username })}
           </h1>
           <p className="mt-3 max-w-md text-sm text-zinc-400">
-            Henüz oynanmış maçın yok. İlk maçını oynadığında son 3 maçının mat pozisyonları
-            sağ tarafta görünecek.
+            {t('welcomeEmptyDesc')}
           </p>
 
           <div className="mt-7 grid w-full max-w-lg grid-cols-3 gap-3">
@@ -78,7 +79,7 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
             className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#4ADE80] px-8 py-5 text-lg font-extrabold text-[#05140A] shadow-lg transition hover:bg-[#86EFAC]"
           >
             <Swords className="h-6 w-6" />
-            OYNA — Süre Belirle ve Maç Ara
+            {t('playCta')}
           </button>
         </div>
       </div>
@@ -91,10 +92,10 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
         <div className="space-y-6">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Tekrar Hoşgeldin, {profile.username}
+              {t('welcomeBackUser', { name: profile.username })}
             </h1>
             <p className="mt-2 text-sm text-zinc-400">
-              Anlık ELO puanların aşağıda; süre seçip yeni maça girmek için Oyna düğmesine bas.
+              {t('welcomeBackDesc')}
             </p>
           </div>
 
@@ -111,7 +112,9 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
                 <div className="font-mono-tabular mt-1.5 text-2xl font-bold text-white">
                   {r.rating}
                 </div>
-                <div className="mt-1 text-xs text-zinc-500">{r.gamesPlayed} maç</div>
+                <div className="mt-1 text-xs text-zinc-500">
+                  {t('matchCountUnit', { count: r.gamesPlayed })}
+                </div>
               </div>
             ))}
           </div>
@@ -121,7 +124,7 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
           className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-6`}
         >
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Hızlı Maç Başlat • Tek Tıkla Süre Seçimi
+            {t('quickMatchHint')}
           </p>
           <button
             type="button"
@@ -129,7 +132,7 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
             className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#4ADE80] px-8 py-5 text-lg font-extrabold text-[#05140A] shadow-lg transition hover:bg-[#86EFAC]"
           >
             <Swords className="h-6 w-6" />
-            OYNA — Süre Belirle ve Maç Ara
+            {t('playCta')}
           </button>
         </div>
       </section>
@@ -138,12 +141,12 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
         className={`flex flex-col gap-4 rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-6`}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-white">Son 3 Maçın Pozisyonları</h2>
-          <span className="text-xs font-semibold text-[#4ADE80]">En Yeni Üstte</span>
+          <h2 className="text-base font-bold text-white">{t('recent3Title')}</h2>
+          <span className="text-xs font-semibold text-[#4ADE80]">{t('newestFirst')}</span>
         </div>
 
         {loadingGames ? (
-          <div className="py-12 text-center text-sm text-zinc-400">Maçlar yükleniyor...</div>
+          <div className="py-12 text-center text-sm text-zinc-400">{t('gamesLoading')}</div>
         ) : (
           <div className="space-y-3">
             {recentGames.map((g, idx) => {
@@ -163,7 +166,7 @@ export function HomePage({ profile, token, theme, onGoToLobby, onReviewGame }: H
                   <MiniChessBoard2D fen={g.finalFen ?? DEFAULT_FEN} sizePx={112} />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="text-[11px] font-bold text-[#4ADE80]">
-                      #{idx + 1} {idx === 0 ? 'EN SON' : ''} • {g.category} {g.timeControl}
+                      #{idx + 1} {idx === 0 ? t('latestBadge') : ''} • {g.category} {g.timeControl}
                     </div>
                     <div className="truncate text-sm font-bold text-white">
                       vs {opponent.username}

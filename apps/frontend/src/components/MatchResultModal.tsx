@@ -1,4 +1,5 @@
 import { Crown, Handshake, Microscope, RotateCcw, Trophy, X } from 'lucide-react';
+import { useI18n, type TranslationKey } from '../lib/i18n.tsx';
 
 interface MatchResultModalProps {
   open: boolean;
@@ -17,30 +18,30 @@ interface MatchResultModalProps {
   onClose: () => void;
 }
 
-function formatTerminationTr(termination: string | null): string {
+function terminationKey(termination: string | null): TranslationKey | null {
   switch (termination) {
     case 'CHECKMATE':
-      return 'Şah Mat!';
+      return 'termCheckmate';
     case 'RESIGNATION':
-      return 'Terk Edildi';
+      return 'termResignation';
     case 'TIMEOUT':
-      return 'Süre Doldu';
+      return 'termTimeout';
     case 'STALEMATE':
-      return 'Pat (Berabere)';
+      return 'termStalemate';
     case 'DRAW_AGREED':
-      return 'Anlaşmalı Beraberlik';
+      return 'termDrawAgreed';
     case 'THREEFOLD_REPETITION':
-      return 'Üç Konum Tekrarı';
+      return 'termThreefold';
     case 'FIFTY_MOVE_RULE':
-      return '50 Hamle Kuralı';
+      return 'termFiftyMove';
     case 'INSUFFICIENT_MATERIAL':
-      return 'Yetersiz Materyal';
+      return 'termInsufficient';
     case 'ABANDONED':
-      return 'Rakip Bağlantıyı Terk Etti';
+      return 'termAbandoned';
     case 'ABORTED':
-      return 'Maç İptal Edildi';
+      return 'termAborted';
     default:
-      return termination ?? 'Maç Tamamlandı';
+      return null;
   }
 }
 
@@ -60,6 +61,7 @@ export function MatchResultModal({
   onExit,
   onClose,
 }: MatchResultModalProps) {
+  const { t } = useI18n();
   if (!open) return null;
 
   const isDraw = result === '1/2-1/2' || termination === 'ABORTED';
@@ -71,16 +73,19 @@ export function MatchResultModal({
     (viewerColor === 'w' && blackWon) || (viewerColor === 'b' && whiteWon);
 
   const headline = isDraw
-    ? 'Beraberlik'
+    ? t('drawText')
     : viewerWon
-      ? 'Tebrikler, Kazandın!'
+      ? t('resultYouWon')
       : viewerLost
-        ? 'Maçı Kaybettin'
+        ? t('resultYouLost')
         : whiteWon
-          ? 'Beyaz Kazandı'
+          ? t('resultWhiteWon')
           : blackWon
-            ? 'Siyah Kazandı'
-            : 'Maç Sona Erdi';
+            ? t('resultBlackWon')
+            : t('matchEnded');
+
+  const termKey = terminationKey(termination);
+  const terminationText = termKey ? t(termKey) : (termination ?? t('termCompleted'));
 
   const scoreLabel = result === '1/2-1/2' ? '½ - ½' : result === '1-0' ? '1 - 0' : result === '0-1' ? '0 - 1' : '*';
 
@@ -133,10 +138,13 @@ export function MatchResultModal({
         </div>
 
         <div className="text-xs font-bold uppercase tracking-wider text-[#4ADE80]">
-          {formatTerminationTr(termination)}
+          {terminationText}
         </div>
         <h2 className="mt-1 text-2xl font-extrabold text-white">{headline}</h2>
-        <div className="font-mono-tabular mt-2 inline-block rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-1.5 text-lg font-extrabold text-zinc-100">
+        <div
+          dir="ltr"
+          className="font-mono-tabular mt-2 inline-block rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-1.5 text-lg font-extrabold text-zinc-100"
+        >
           {scoreLabel}
         </div>
 
@@ -147,7 +155,7 @@ export function MatchResultModal({
               whiteWon ? 'border-[#4ADE80]/60 bg-[#1B3B28]/35' : 'border-zinc-800 bg-zinc-900/60'
             }`}
           >
-            <div className="text-[11px] font-semibold text-zinc-400">♔ Beyaz</div>
+            <div className="text-[11px] font-semibold text-zinc-400">{t('whiteSideLabel')}</div>
             <div className="mt-0.5 truncate text-sm font-bold text-white">{whiteName}</div>
             <div className="font-mono-tabular mt-1 text-xs text-zinc-300">
               {whiteRating ?? 1200}
@@ -160,7 +168,7 @@ export function MatchResultModal({
               blackWon ? 'border-[#4ADE80]/60 bg-[#1B3B28]/35' : 'border-zinc-800 bg-zinc-900/60'
             }`}
           >
-            <div className="text-[11px] font-semibold text-zinc-400">♚ Siyah</div>
+            <div className="text-[11px] font-semibold text-zinc-400">{t('blackSideLabel')}</div>
             <div className="mt-0.5 truncate text-sm font-bold text-white">{blackName}</div>
             <div className="font-mono-tabular mt-1 text-xs text-zinc-300">
               {blackRating ?? 1200}
@@ -177,7 +185,7 @@ export function MatchResultModal({
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4ADE80] py-3 text-sm font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
           >
             <Microscope className="h-4 w-4" />
-            Maçı İncele (Stockfish Analiz)
+            {t('reviewWithStockfish')}
           </button>
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -188,7 +196,7 @@ export function MatchResultModal({
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-xs font-bold text-white hover:border-[#4ADE80]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Tekrar Oyna
+                {t('playAgainBtn')}
               </button>
             ) : (
               <button
@@ -196,7 +204,7 @@ export function MatchResultModal({
                 onClick={onExit}
                 className="inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-xs font-bold text-white hover:border-[#4ADE80]"
               >
-                Lobiye Dön
+                {t('backToLobby')}
               </button>
             )}
 
@@ -205,7 +213,7 @@ export function MatchResultModal({
               onClick={onClose}
               className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-semibold text-zinc-300 hover:text-white"
             >
-              Tahtayı Gör
+              {t('viewBoardBtn')}
             </button>
           </div>
         </div>

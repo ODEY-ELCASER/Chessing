@@ -9,6 +9,7 @@ import type {
   UserProfileDTO,
 } from '@chessing/shared';
 import { ArrowLeft, Eye, Flag, Handshake, MessageSquare, Microscope, Send, WifiOff } from 'lucide-react';
+import { useI18n } from '../lib/i18n.tsx';
 import type { TypedClientSocket } from '../lib/socket.ts';
 import { playChessSound, playSoundForSan } from '../lib/sound.ts';
 import type { ThemePalette } from '../lib/theme.ts';
@@ -44,6 +45,7 @@ export function GameRoomPage({
   onExit,
   onReviewGame,
 }: GameRoomPageProps) {
+  const { t } = useI18n();
   const [game, setGame] = useState<GameStateDTO | null>(null);
   const [ended, setEnded] = useState<GameEndedDTO | null>(null);
   const [showResultModal, setShowResultModal] = useState(false);
@@ -162,13 +164,13 @@ export function GameRoomPage({
   if (!game) {
     return (
       <div className="mx-auto max-w-4xl px-6 py-12 text-center">
-        <p className="text-sm text-zinc-300">{errorMsg ?? 'Maç odasına bağlanılıyor...'}</p>
+        <p className="text-sm text-zinc-300">{errorMsg ?? t('connectingRoom')}</p>
         <button
           type="button"
           onClick={onExit}
           className="mt-4 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A]"
         >
-          Lobiye Dön
+          {t('backToLobby')}
         </button>
       </div>
     );
@@ -240,13 +242,13 @@ export function GameRoomPage({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            Lobiye Dön
+            {t('backToLobby')}
           </button>
 
           {isSpectator && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4ADE80]/15 px-3 py-1 text-xs font-bold text-[#4ADE80]">
               <Eye className="h-3.5 w-3.5" />
-              İzleyici Modu
+              {t('spectatorMode')}
             </span>
           )}
         </div>
@@ -254,8 +256,7 @@ export function GameRoomPage({
         {reconnectRemainingSec !== null && (
           <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-300">
             <WifiOff className="h-4 w-4" />
-            Rakip bağlantısı koptu — yeniden bağlanmazsa {reconnectRemainingSec} sn içinde hükmen
-            galibiyet verilecek.
+            {t('opponentDisconnected', { sec: reconnectRemainingSec })}
           </div>
         )}
 
@@ -327,12 +328,15 @@ export function GameRoomPage({
         {ended && (
           <div className="rounded-2xl border border-[#4ADE80] bg-[#1B3B28]/50 p-5 text-center">
             <div className="text-xs font-bold uppercase tracking-wider text-[#4ADE80]">
-              Maç Sona Erdi • {ended.termination}
+              {t('matchEnded')} • {ended.termination}
             </div>
-            <div className="mt-1 text-2xl font-extrabold text-white">{ended.result}</div>
+            <div dir="ltr" className="mt-1 text-2xl font-extrabold text-white">{ended.result}</div>
             <div className="mt-2 text-xs text-zinc-300">
-              Beyaz {ended.whiteRatingDelta >= 0 ? `+${ended.whiteRatingDelta}` : ended.whiteRatingDelta} •
-              Siyah {ended.blackRatingDelta >= 0 ? `+${ended.blackRatingDelta}` : ended.blackRatingDelta} ELO
+              {t('whiteSideLabel')}{' '}
+              {ended.whiteRatingDelta >= 0 ? `+${ended.whiteRatingDelta}` : ended.whiteRatingDelta}{' '}
+              • {t('blackSideLabel')}{' '}
+              {ended.blackRatingDelta >= 0 ? `+${ended.blackRatingDelta}` : ended.blackRatingDelta}{' '}
+              ELO
             </div>
             <button
               type="button"
@@ -340,14 +344,14 @@ export function GameRoomPage({
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] hover:bg-[#86EFAC]"
             >
               <Microscope className="h-4 w-4" />
-              Maçı İncele (Analiz)
+              {t('reviewMatchBtn')}
             </button>
             <button
               type="button"
               onClick={() => setShowResultModal(true)}
               className="mt-2 w-full rounded-xl border border-[#4ADE80]/40 py-2 text-xs font-semibold text-[#4ADE80] hover:bg-[#4ADE80]/10"
             >
-              Sonuç Ekranını Göster
+              {t('showResultBtn')}
             </button>
           </div>
         )}
@@ -355,21 +359,21 @@ export function GameRoomPage({
         {/* Draw Offer Prompt */}
         {!ended && !isSpectator && incomingDrawFrom && incomingDrawFrom !== myColor && (
           <div className="rounded-2xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 p-4">
-            <p className="text-xs font-semibold text-white">Rakip beraberlik teklif etti.</p>
+            <p className="text-xs font-semibold text-white">{t('drawOfferedPrompt')}</p>
             <div className="mt-2.5 flex gap-2">
               <button
                 type="button"
                 onClick={() => socket?.emit('game:respondDraw', { gameId, accept: true })}
                 className="flex-1 rounded-lg bg-[#4ADE80] py-1.5 text-xs font-bold text-[#05140A]"
               >
-                Kabul Et
+                {t('accept')}
               </button>
               <button
                 type="button"
                 onClick={() => socket?.emit('game:respondDraw', { gameId, accept: false })}
                 className="flex-1 rounded-lg bg-zinc-800 py-1.5 text-xs font-semibold text-zinc-200"
               >
-                Reddet
+                {t('decline')}
               </button>
             </div>
           </div>
@@ -384,7 +388,7 @@ export function GameRoomPage({
               className={`inline-flex items-center justify-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} py-2.5 text-xs font-bold text-zinc-200 hover:border-[#4ADE80]`}
             >
               <Handshake className="h-4 w-4 text-[#4ADE80]" />
-              Beraberlik
+              {t('offerDraw')}
             </button>
             <button
               type="button"
@@ -392,7 +396,7 @@ export function GameRoomPage({
               className={`inline-flex items-center justify-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} py-2.5 text-xs font-bold text-red-400 hover:border-red-500`}
             >
               <Flag className="h-4 w-4" />
-              Terk Et
+              {t('resign')}
             </button>
           </div>
         )}
@@ -402,11 +406,11 @@ export function GameRoomPage({
           className={`flex-1 rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}
         >
           <div className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            Hamleler ({game.timeControl})
+            {t('movesTitle')} ({game.timeControl})
           </div>
-          <div className="max-h-52 space-y-1 overflow-y-auto text-xs">
+          <div dir="ltr" className="max-h-52 space-y-1 overflow-y-auto text-xs">
             {game.moves.length === 0 ? (
-              <p className="text-zinc-500">Henüz hamle yapılmadı.</p>
+              <p className="text-zinc-500">{t('noMovesYet')}</p>
             ) : (
               Array.from({ length: Math.ceil(game.moves.length / 2) }).map((_, idx) => (
                 <div
@@ -432,11 +436,11 @@ export function GameRoomPage({
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}>
           <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
             <MessageSquare className="h-3.5 w-3.5 text-[#4ADE80]" />
-            Maç Sohbeti
+            {t('matchChat')}
           </div>
           <div className="mb-2.5 max-h-36 space-y-1.5 overflow-y-auto text-xs">
             {messages.length === 0 ? (
-              <p className="text-zinc-500">Sohbet boş.</p>
+              <p className="text-zinc-500">{t('chatEmpty')}</p>
             ) : (
               messages.map((m, i) => (
                 <div key={i}>
@@ -454,7 +458,7 @@ export function GameRoomPage({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
-                placeholder="Mesaj yaz..."
+                placeholder={t('chatPlaceholder')}
                 className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
               />
               <button

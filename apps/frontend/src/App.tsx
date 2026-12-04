@@ -12,6 +12,7 @@ import { PracticePage } from './components/PracticePage.tsx';
 import { ProfilePage } from './components/ProfilePage.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
 import { fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
+import { LanguageSelector, useI18n } from './lib/i18n.tsx';
 import { connectSocket, type TypedClientSocket } from './lib/socket.ts';
 import { supabase } from './lib/supabase.ts';
 import { THEMES } from './lib/theme.ts';
@@ -19,6 +20,7 @@ import { THEMES } from './lib/theme.ts';
 type PageView = 'home' | 'lobby' | 'leaderboard' | 'profile' | 'practice';
 
 export function App() {
+  const { t } = useI18n();
   const [showSplash, setShowSplash] = useState(true);
   const [page, setPage] = useState<PageView>('home');
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -188,10 +190,10 @@ export function App() {
           <nav className="flex items-center gap-5 text-sm font-semibold">
             {(
               [
-                ['home', 'Ana Sayfa'],
-                ['lobby', 'Lobi & Oyna'],
-                ['leaderboard', 'Liderlik Tablosu'],
-                ['profile', 'Profil'],
+                ['home', t('navHome')],
+                ['lobby', t('navLobby')],
+                ['leaderboard', t('navLeaderboard')],
+                ['profile', t('navProfile')],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -212,7 +214,9 @@ export function App() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <LanguageSelector />
+
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ${
                 health
@@ -221,7 +225,7 @@ export function App() {
               }`}
             >
               {health ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-              {health ? 'API' : 'Çevrimdışı'}
+              {health ? t('statusApi') : t('statusOffline')}
             </span>
 
             <span
@@ -232,7 +236,7 @@ export function App() {
               }`}
             >
               <Radio className="h-3 w-3" />
-              {socketReady ? 'WS Bağlı' : 'WS...'}
+              {socketReady ? t('statusWsConnected') : t('statusWsConnecting')}
             </span>
 
             <button
@@ -249,7 +253,7 @@ export function App() {
               className="inline-flex items-center gap-1 rounded-full bg-[#4ADE80] px-3 py-1 font-bold text-[#05140A] hover:bg-[#86EFAC]"
             >
               <LogOut className="h-3 w-3" />
-              Çıkış
+              {t('signOut')}
             </button>
           </div>
         </div>

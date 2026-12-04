@@ -37,6 +37,7 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
 
   return (
     <div
+      dir="ltr"
       className="grid shrink-0 grid-cols-8 grid-rows-8 overflow-hidden rounded-lg border border-zinc-700/80 shadow-md select-none"
       style={{ width: sizePx, height: sizePx }}
       aria-label="2D Satranç Pozisyonu"

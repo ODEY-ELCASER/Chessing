@@ -23,6 +23,7 @@ import {
   searchUsers,
   unfollowUser,
 } from '../lib/api.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import type { TypedClientSocket } from '../lib/socket.ts';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
 
@@ -47,6 +48,7 @@ export function LobbyPage({
   onGameReady,
   onOpenPractice,
 }: LobbyPageProps) {
+  const { t } = useI18n();
   const [selectedTc, setSelectedTc] = useState<TimeControlId>('3+0');
   const [searching, setSearching] = useState(false);
   const [invite, setInvite] = useState<InviteRoomDTO | null>(null);
@@ -90,7 +92,7 @@ export function LobbyPage({
       void refreshSocial();
     };
     const onDeclined = ({ byUsername }: { challengeId: string; byUsername: string }) => {
-      setStatusMsg(`${byUsername} meydan okumanı reddetti.`);
+      setStatusMsg(t('challengeDeclined', { username: byUsername }));
       void refreshSocial();
     };
     socket.on('challenge:received', onChallenge);
@@ -103,7 +105,7 @@ export function LobbyPage({
 
   function handleToggleSearch() {
     if (!socket) {
-      setStatusMsg('WebSocket bağlantısı henüz kurulmadı.');
+      setStatusMsg(t('wsNotReady'));
       return;
     }
     setStatusMsg(null);
@@ -126,7 +128,7 @@ export function LobbyPage({
       const created = await createInvite(token, { timeControl: selectedTc, isRated: false });
       setInvite(created);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Davet oluşturulamadı');
+      setStatusMsg(err instanceof Error ? err.message : t('inviteCreateFailed'));
     }
   }
 
@@ -137,7 +139,7 @@ export function LobbyPage({
       const joined = await joinInvite(token, joinCode.trim());
       onGameReady(joined.gameId, joined.color);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Davete katılınamadı');
+      setStatusMsg(err instanceof Error ? err.message : t('inviteJoinFailed'));
     }
   }
 
@@ -157,7 +159,7 @@ export function LobbyPage({
       else await followUser(token, username);
       await refreshSocial();
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'İşlem başarısız');
+      setStatusMsg(err instanceof Error ? err.message : t('actionFailed'));
     }
   }
 
@@ -165,10 +167,10 @@ export function LobbyPage({
     setStatusMsg(null);
     try {
       await createChallenge(token, { targetUsername, timeControl: selectedTc, isRated: true });
-      setStatusMsg(`${targetUsername} oyuncusuna ${selectedTc} maç daveti gönderildi.`);
+      setStatusMsg(t('challengeSent', { username: targetUsername, tc: selectedTc }));
       await refreshSocial();
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Davet gönderilemedi');
+      setStatusMsg(err instanceof Error ? err.message : t('challengeFailed'));
     }
   }
 
@@ -182,7 +184,7 @@ export function LobbyPage({
         await refreshSocial();
       }
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'İşlem başarısız');
+      setStatusMsg(err instanceof Error ? err.message : t('actionFailed'));
     }
   }
 
@@ -197,10 +199,10 @@ export function LobbyPage({
         <div className="space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-white sm:text-3xl">
-              Süre Belirleme ve Maç Arama
+              {t('lobbyTitle')}
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              Zaman kontrolünü seç ve tek tıkla sana yakın ELO rakip ara.
+              {t('lobbySubtitle')}
             </p>
           </div>
 
@@ -228,8 +230,8 @@ export function LobbyPage({
                   </div>
                   <div className="font-mono-tabular mt-1 text-2xl font-bold">{tc.id}</div>
                   <div className="mt-1 text-xs text-zinc-400">
-                    {tc.baseMs / 60_000} dk
-                    {tc.incrementMs > 0 ? ` + ${tc.incrementMs / 1000} sn` : ''}
+                    {tc.baseMs / 60_000} {t('minShort')}
+                    {tc.incrementMs > 0 ? ` + ${tc.incrementMs / 1000} ${t('secShort')}` : ''}
                   </div>
                 </button>
               );
@@ -251,8 +253,8 @@ export function LobbyPage({
           >
             <Swords className="h-5 w-5" />
             {searching
-              ? `Rakip Aranıyor (${selectedTc}) — İptal Et`
-              : `MAÇ ARA (${selectedTc})`}
+              ? t('searchingMatch', { tc: selectedTc })
+              : t('searchMatch', { tc: selectedTc })}
           </button>
 
           <button
@@ -260,7 +262,7 @@ export function LobbyPage({
             onClick={onOpenPractice}
             className={`flex w-full items-center justify-center gap-2 rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} px-6 py-3 text-sm font-bold text-[#4ADE80] transition hover:border-[#4ADE80]`}
           >
-            3D Yapay Zekaya Karşı Antrenman Yap (PvE)
+            {t('practiceCta')}
           </button>
         </div>
       </section>
@@ -270,7 +272,7 @@ export function LobbyPage({
         {/* Incoming Friend Challenges */}
         {challenges.incoming.length > 0 && (
           <div className="rounded-2xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 p-5">
-            <h2 className="mb-3 text-sm font-bold text-[#4ADE80]">Gelen Arkadaş Maçı Davetleri</h2>
+            <h2 className="mb-3 text-sm font-bold text-[#4ADE80]">{t('incomingChallenges')}</h2>
             <div className="space-y-2.5">
               {challenges.incoming.map((c) => (
                 <div
@@ -289,7 +291,7 @@ export function LobbyPage({
                       onClick={() => void handleRespondChallenge(c.id, true)}
                       className="rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
                     >
-                      Kabul
+                      {t('accept')}
                     </button>
                     <button
                       type="button"
@@ -309,10 +311,10 @@ export function LobbyPage({
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Link2 className="h-4 w-4 text-[#4ADE80]" />
-            Özel Davet Odası
+            {t('privateInviteRoom')}
           </h2>
           <p className="mt-1 text-xs text-zinc-400">
-            Kod oluşturup arkadaşınla paylaş veya mevcut bir oda koduna katıl.
+            {t('privateInviteDesc')}
           </p>
 
           <button
@@ -320,7 +322,7 @@ export function LobbyPage({
             onClick={() => void handleCreateInvite()}
             className="mt-3 w-full rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
           >
-            Davet Kodu Oluştur ({selectedTc})
+            {t('createInviteCode', { tc: selectedTc })}
           </button>
 
           {invite && (
@@ -340,7 +342,7 @@ export function LobbyPage({
                 className="inline-flex items-center gap-1 text-xs text-zinc-300 hover:text-white"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-[#4ADE80]" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Kopyalandı' : 'Kopyala'}
+                {copied ? t('copied') : t('copy')}
               </button>
             </div>
           )}
@@ -350,7 +352,7 @@ export function LobbyPage({
               type="text"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="Davet kodu (ör. A1B2C3D4)"
+              placeholder={t('invitePlaceholder')}
               className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
             />
             <button
@@ -358,7 +360,7 @@ export function LobbyPage({
               onClick={() => void handleJoinInvite()}
               className="rounded-xl bg-[#4ADE80] px-4 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
             >
-              Katıl
+              {t('join')}
             </button>
           </div>
         </div>
@@ -367,7 +369,7 @@ export function LobbyPage({
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Users className="h-4 w-4 text-[#4ADE80]" />
-            Arkadaşlar & Takipleşme
+            {t('friendsAndFollows')}
           </h2>
 
           <div className="mt-3 flex gap-2">
@@ -376,14 +378,14 @@ export function LobbyPage({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void handleSearchSubmit()}
-              placeholder="Oyuncu ara..."
+              placeholder={t('searchPlayerPlaceholder')}
               className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
             />
             <button
               type="button"
               onClick={() => void handleSearchSubmit()}
               className="rounded-xl bg-[#4ADE80] px-3 py-2 text-xs font-bold text-[#05140A]"
-              aria-label="Ara"
+              aria-label="Search"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -412,14 +414,14 @@ export function LobbyPage({
                         className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80] px-2.5 py-1 text-[11px] font-bold text-[#05140A]"
                       >
                         <UserPlus className="h-3 w-3" />
-                        {isFol ? 'Takiptesin' : 'Takip Et'}
+                        {isFol ? t('followingBtn') : t('followBtn')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleSendChallenge(u.username)}
                         className="rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-[#4ADE80]"
                       >
-                        Maç
+                        {t('challengeBtn')}
                       </button>
                     </div>
                   </div>
@@ -430,7 +432,10 @@ export function LobbyPage({
 
           <div className="mt-4 space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Arkadaşların ({follows?.friends.length ?? 0}) • Takip Edilen ({follows?.following.length ?? 0})
+              {t('friendsSummary', {
+                friends: follows?.friends.length ?? 0,
+                following: follows?.following.length ?? 0,
+              })}
             </div>
             {(follows?.following ?? []).slice(0, 5).map((u) => (
               <div
@@ -446,12 +451,12 @@ export function LobbyPage({
                     {u.username}{' '}
                     {u.isMutualFriend && (
                       <span className="ml-1 rounded bg-[#4ADE80]/15 px-1.5 py-0.5 text-[10px] text-[#4ADE80]">
-                        Arkadaş
+                        {t('friendBadge')}
                       </span>
                     )}
                   </div>
                   <div className="font-mono-tabular text-[11px] text-zinc-400">
-                    En yüksek: {u.bestRating}
+                    {t('bestShort', { rating: u.bestRating })}
                   </div>
                 </button>
                 <button
@@ -459,7 +464,7 @@ export function LobbyPage({
                   onClick={() => void handleSendChallenge(u.username)}
                   className="rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
                 >
-                  Maç İste
+                  {t('requestMatch')}
                 </button>
               </div>
             ))}
@@ -471,20 +476,20 @@ export function LobbyPage({
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-white">
               <Eye className="h-4 w-4 text-[#4ADE80]" />
-              Canlı Maçlar (İzle)
+              {t('liveGamesTitle')}
             </h2>
             <button
               type="button"
               onClick={() => void refreshSocial()}
               className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-              aria-label="Yenile"
+              aria-label="Refresh"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
           </div>
 
           {liveGames.length === 0 ? (
-            <p className="mt-2 text-xs text-zinc-500">Şu an devam eden canlı maç yok.</p>
+            <p className="mt-2 text-xs text-zinc-500">{t('noLiveGames')}</p>
           ) : (
             <div className="mt-3 space-y-2">
               {liveGames.slice(0, 5).map((g) => (
@@ -497,7 +502,8 @@ export function LobbyPage({
                       {g.white.username} vs {g.black.username}
                     </div>
                     <div className="text-[11px] text-zinc-400">
-                      {g.timeControl} • {g.moveCount} hamle • {g.spectatorCount} izleyici
+                      {g.timeControl} • {t('movesCount', { count: g.moveCount })} •{' '}
+                      {t('spectatorsCount', { count: g.spectatorCount })}
                     </div>
                   </div>
                   <button
@@ -505,7 +511,7 @@ export function LobbyPage({
                     onClick={() => onGameReady(g.gameId, 'w')}
                     className="rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
                   >
-                    İzle
+                    {t('watchBtn')}
                   </button>
                 </div>
               ))}
@@ -516,7 +522,7 @@ export function LobbyPage({
         {/* Theme Switcher */}
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <div className="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            Arka Plan Teması
+            {t('backgroundTheme')}
           </div>
           <div className="flex items-center gap-3">
             {THEME_LIST.map((t) => (

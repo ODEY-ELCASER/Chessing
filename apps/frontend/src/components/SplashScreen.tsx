@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n.tsx';
 import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
 
 interface SplashScreenProps {
@@ -6,6 +7,7 @@ interface SplashScreenProps {
 }
 
 export function SplashScreen({ onDone }: SplashScreenProps) {
+  const { t } = useI18n();
   const [progress, setProgress] = useState(25);
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function SplashScreen({ onDone }: SplashScreenProps) {
         />
       </div>
       <p className="mt-3 text-xs tracking-wide text-zinc-400">
-        3D Çevrim İçi Satranç Arenası Yükleniyor...
+        {t('splashLoading')}
       </p>
     </div>
   );

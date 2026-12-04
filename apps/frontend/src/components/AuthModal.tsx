@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '../lib/i18n.tsx';
 import { supabase } from '../lib/supabase.ts';
 
 interface AuthModalProps {
@@ -8,6 +9,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onClose }: AuthModalProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -91,7 +93,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                 mode === 'login' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              Giriş Yap
+              {t('loginTab')}
             </button>
             <button
               type="button"
@@ -104,7 +106,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                 mode === 'register' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              Kayıt Ol
+              {t('registerTab')}
             </button>
           </div>
           <button
@@ -121,7 +123,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           {mode === 'register' && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                Kullanıcı Adı (isteğe bağlı)
+                {t('usernameOptional')}
               </label>
               <input
                 type="text"
@@ -137,7 +139,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">E-posta</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t('emailShort')}</label>
             <input
               type="email"
               required
@@ -149,7 +151,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Şifre</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t('passwordLabel')}</label>
             <input
               type="password"
               required
@@ -178,13 +180,13 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             disabled={loading}
             className="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
           >
-            {loading ? 'İşleniyor...' : mode === 'login' ? 'Giriş Yap' : 'Hesap Oluştur'}
+            {loading ? t('processing') : mode === 'login' ? t('loginTab') : t('createAccount')}
           </button>
         </form>
 
         <div className="my-5 flex items-center gap-3 text-xs text-zinc-500">
           <div className="h-px flex-1 bg-zinc-800" />
-          <span>veya</span>
+          <span>{t('orDivider')}</span>
           <div className="h-px flex-1 bg-zinc-800" />
         </div>
 
@@ -194,14 +196,14 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             onClick={() => handleOAuth('google')}
             className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
           >
-            Google ile Devam Et
+            {t('googleContinue')}
           </button>
           <button
             type="button"
             onClick={() => handleOAuth('github')}
             className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
           >
-            GitHub ile Devam Et
+            {t('githubContinue')}
           </button>
         </div>
       </div>
