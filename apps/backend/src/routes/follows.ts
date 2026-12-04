@@ -4,84 +4,101 @@ import { AppError } from '../lib/AppError.js';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 
-export const followsRouter = Router();
+export interface FollowsRouterOptions {
+  isUserOnline?: (userId: string) => boolean;
+}
 
 function bestRatingOf(ratings: Array<{ rating: number }>): number {
   return ratings.length > 0 ? Math.max(...ratings.map((r) => r.rating)) : 1200;
 }
 
-followsRouter.get('/', requireAuth, async (req, res, next) => {
-  try {
-    const userId = req.auth!.userId;
+export function createFollowsRouter(options: FollowsRouterOptions = {}): Router {
+  const router = Router();
 
-    const [followingRows, followerRows] = await Promise.all([
-      prisma.userFollow.findMany({
-        where: { followerId: userId },
-        orderBy: { createdAt: 'desc' },
-        include: {
-          following: {
-            select: {
-              id: true,
-              username: true,
-              avatarUrl: true,
-              isBanned: true,
-              ratings: { select: { rating: true } },
+  router.get('/', requireAuth, async (req, res, next) => {
+    try {
+      const userId = req.auth!.userId;
+
+      const [followingRows, followerRows, unreadGroups] = await Promise.all([
+        prisma.userFollow.findMany({
+          where: { followerId: userId },
+          orderBy: { createdAt: 'desc' },
+          include: {
+            following: {
+              select: {
+                id: true,
+                username: true,
+                avatarUrl: true,
+                isBanned: true,
+                ratings: { select: { rating: true } },
+              },
             },
           },
-        },
-      }),
-      prisma.userFollow.findMany({
-        where: { followingId: userId },
-        orderBy: { createdAt: 'desc' },
-        include: {
-          follower: {
-            select: {
-              id: true,
-              username: true,
-              avatarUrl: true,
-              isBanned: true,
-              ratings: { select: { rating: true } },
+        }),
+        prisma.userFollow.findMany({
+          where: { followingId: userId },
+          orderBy: { createdAt: 'desc' },
+          include: {
+            follower: {
+              select: {
+                id: true,
+                username: true,
+                avatarUrl: true,
+                isBanned: true,
+                ratings: { select: { rating: true } },
+              },
             },
           },
-        },
-      }),
-    ]);
+        }),
+        prisma.directMessage.groupBy({
+          by: ['senderId'],
+          where: { recipientId: userId, readAt: null },
+          _count: { _all: true },
+        }),
+      ]);
 
-    const followerIds = new Set(followerRows.map((r) => r.follower.id));
-    const followingIds = new Set(followingRows.map((r) => r.following.id));
+      const followerIds = new Set(followerRows.map((r) => r.follower.id));
+      const followingIds = new Set(followingRows.map((r) => r.following.id));
+      const unreadBySender = new Map<string, number>(
+        unreadGroups.map((g) => [g.senderId, g._count._all]),
+      );
 
-    const following: FollowUserDTO[] = followingRows
-      .filter((r) => !r.following.isBanned)
-      .map((r) => ({
-        userId: r.following.id,
-        username: r.following.username,
-        avatarUrl: r.following.avatarUrl,
-        bestRating: bestRatingOf(r.following.ratings),
-        isMutualFriend: followerIds.has(r.following.id),
-        followedAt: r.createdAt.toISOString(),
-      }));
+      const following: FollowUserDTO[] = followingRows
+        .filter((r) => !r.following.isBanned)
+        .map((r) => ({
+          userId: r.following.id,
+          username: r.following.username,
+          avatarUrl: r.following.avatarUrl,
+          bestRating: bestRatingOf(r.following.ratings),
+          isMutualFriend: followerIds.has(r.following.id),
+          followedAt: r.createdAt.toISOString(),
+          isOnline: options.isUserOnline ? options.isUserOnline(r.following.id) : false,
+          unreadCount: unreadBySender.get(r.following.id) ?? 0,
+        }));
 
-    const followers: FollowUserDTO[] = followerRows
-      .filter((r) => !r.follower.isBanned)
-      .map((r) => ({
-        userId: r.follower.id,
-        username: r.follower.username,
-        avatarUrl: r.follower.avatarUrl,
-        bestRating: bestRatingOf(r.follower.ratings),
-        isMutualFriend: followingIds.has(r.follower.id),
-        followedAt: r.createdAt.toISOString(),
-      }));
+      const followers: FollowUserDTO[] = followerRows
+        .filter((r) => !r.follower.isBanned)
+        .map((r) => ({
+          userId: r.follower.id,
+          username: r.follower.username,
+          avatarUrl: r.follower.avatarUrl,
+          bestRating: bestRatingOf(r.follower.ratings),
+          isMutualFriend: followingIds.has(r.follower.id),
+          followedAt: r.createdAt.toISOString(),
+          isOnline: options.isUserOnline ? options.isUserOnline(r.follower.id) : false,
+          unreadCount: unreadBySender.get(r.follower.id) ?? 0,
+        }));
 
-    const friends = following.filter((u) => u.isMutualFriend);
+      const friends = following.filter((u) => u.isMutualFriend);
 
-    const body: FollowOverviewResponse = { following, followers, friends };
-    res.json(body);
-  } catch (err) {
-    next(err);
-  }
-});
+      const body: FollowOverviewResponse = { following, followers, friends };
+      res.json(body);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-followsRouter.post('/:username', requireAuth, async (req, res, next) => {
+  router.post('/:username', requireAuth, async (req, res, next) => {
   try {
     const followerId = req.auth!.userId;
     const rawUsername = req.params.username;
@@ -116,7 +133,7 @@ followsRouter.post('/:username', requireAuth, async (req, res, next) => {
   }
 });
 
-followsRouter.delete('/:username', requireAuth, async (req, res, next) => {
+  router.delete('/:username', requireAuth, async (req, res, next) => {
   try {
     const followerId = req.auth!.userId;
     const rawUsername = req.params.username;
@@ -141,3 +158,8 @@ followsRouter.delete('/:username', requireAuth, async (req, res, next) => {
     next(err);
   }
 });
+
+  return router;
+}
+
+export const followsRouter = createFollowsRouter();

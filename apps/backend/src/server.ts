@@ -75,6 +75,13 @@ const app = createApp({
     const roomSize = socketServer?.io.sockets.adapter.rooms.get(gameRoom(gameId))?.size ?? 0;
     return Math.max(0, roomSize - 2);
   },
+  isUserOnline: (userId) => socketServer?.isUserOnline(userId) ?? false,
+  onDirectMessageSent: (message) => {
+    socketServer?.io
+      .to(userRoom(message.senderId))
+      .to(userRoom(message.recipientId))
+      .emit('dm:received', message);
+  },
 });
 const httpServer = createServer(app);
 socketServer = attachSocketServer(httpServer, { gameManager });

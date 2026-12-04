@@ -1,4 +1,12 @@
-import type { Color, GameResult, GameStateDTO, GameTermination, PlayerInfo } from './socket-events.js';
+import type {
+  Color,
+  DirectMessageDTO,
+  GameResult,
+  GameStateDTO,
+  GameTermination,
+  PlayerInfo,
+} from './socket-events.js';
+export type { DirectMessageDTO } from './socket-events.js';
 import type { TimeCategory, TimeControlId } from './time-controls.js';
 
 /**
@@ -52,6 +60,7 @@ export interface UserProfileDTO {
 }
 
 export interface UpdateSettingsRequest {
+  username?: string;
   statsVisibility?: StatsVisibility;
   theme?: ThemeId;
   avatarUrl?: string | null;
@@ -204,7 +213,19 @@ export interface FollowUserDTO {
   avatarUrl: string | null;
   bestRating: number;
   isMutualFriend: boolean;
+  isOnline?: boolean;
+  unreadCount?: number;
   followedAt: string;
+}
+
+export interface DirectMessagesResponse {
+  friend: {
+    userId: string;
+    username: string;
+    avatarUrl: string | null;
+    isOnline?: boolean;
+  };
+  messages: DirectMessageDTO[];
 }
 
 export interface FollowOverviewResponse {

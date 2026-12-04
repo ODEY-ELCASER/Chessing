@@ -3,6 +3,8 @@ import type {
   ChallengeDTO,
   CreateChallengeRequest,
   CreateInviteRequest,
+  DirectMessageDTO,
+  DirectMessagesResponse,
   FollowOverviewResponse,
   GameReviewDTO,
   GameSummaryDTO,
@@ -190,4 +192,27 @@ export function declineChallenge(token: string, challengeId: string): Promise<Ch
     `/api/v1/challenges/${encodeURIComponent(challengeId)}/decline`,
     { method: 'POST', token },
   );
+}
+
+export function fetchDirectMessages(
+  token: string,
+  username: string,
+  limit = 60,
+): Promise<DirectMessagesResponse> {
+  return apiFetch<DirectMessagesResponse>(
+    `/api/v1/messages/${encodeURIComponent(username)}?limit=${limit}`,
+    { token },
+  );
+}
+
+export function sendDirectMessage(
+  token: string,
+  username: string,
+  text: string,
+): Promise<DirectMessageDTO> {
+  return apiFetch<DirectMessageDTO>(`/api/v1/messages/${encodeURIComponent(username)}`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ text }),
+  });
 }

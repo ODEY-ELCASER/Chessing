@@ -3,6 +3,7 @@ import express, { type Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import type { DirectMessageDTO } from '@chessing/shared';
 import { env } from './config/env.js';
 import type { GameManager } from './game/game-manager.js';
 import { logger } from './lib/logger.js';
@@ -13,11 +14,12 @@ import { createRateLimiter } from './middleware/rate-limit.js';
 import type { RatingService } from './ratings/rating-service.js';
 import { authRouter } from './routes/auth.js';
 import { createChallengesRouter } from './routes/challenges.js';
-import { followsRouter } from './routes/follows.js';
+import { createFollowsRouter } from './routes/follows.js';
 import { createGamesRouter } from './routes/games.js';
 import { healthRouter } from './routes/health.js';
 import { createInvitesRouter } from './routes/invites.js';
 import { createLeaderboardRouter } from './routes/leaderboard.js';
+import { createMessagesRouter } from './routes/messages.js';
 import { reportsRouter } from './routes/reports.js';
 import { usersRouter } from './routes/users.js';
 
@@ -27,6 +29,8 @@ export interface CreateAppOptions {
   challengeService?: ChallengeService;
   ratingService?: RatingService;
   getSpectatorCount?: (gameId: string) => number;
+  isUserOnline?: (userId: string) => boolean;
+  onDirectMessageSent?: (message: DirectMessageDTO) => void;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -82,7 +86,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use('/api/v1', apiLimiter);
   app.use('/api/v1/auth', authLimiter, authRouter);
   app.use('/api/v1/users', usersRouter);
-  app.use('/api/v1/follows', followsRouter);
+  app.use('/api/v1/follows', createFollowsRouter({ isUserOnline: options.isUserOnline }));
+  app.use(
+    '/api/v1/messages',
+    createMessagesRouter({
+      isUserOnline: options.isUserOnline,
+      onMessageSent: options.onDirectMessageSent,
+    }),
+  );
   app.use('/api/v1/reports', reportLimiter, reportsRouter);
   if (options.ratingService) {
     app.use('/api/v1/leaderboard', createLeaderboardRouter(options.ratingService));

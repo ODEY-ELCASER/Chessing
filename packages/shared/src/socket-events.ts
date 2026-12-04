@@ -80,6 +80,17 @@ export interface ChatMessageDTO {
   sentAt: number;
 }
 
+export interface DirectMessageDTO {
+  id: string;
+  senderId: string;
+  senderUsername: string;
+  recipientId: string;
+  recipientUsername: string;
+  text: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
 /** Generic acknowledgement returned via Socket.IO ack callbacks. */
 export type Ack<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { data: T }))
@@ -107,6 +118,10 @@ export interface ClientToServerEvents {
   'game:respondDraw': (payload: { gameId: string; accept: boolean }) => void;
 
   'chat:send': (payload: { gameId: string; text: string }) => void;
+  'dm:send': (
+    payload: { recipientUsername: string; text: string },
+    ack?: (res: Ack<DirectMessageDTO>) => void,
+  ) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -127,6 +142,7 @@ export interface ServerToClientEvents {
   'game:ended': (payload: GameEndedDTO) => void;
 
   'chat:message': (payload: ChatMessageDTO) => void;
+  'dm:received': (payload: DirectMessageDTO) => void;
 
   'challenge:received': (payload: {
     id: string;

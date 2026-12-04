@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GameReviewDTO, HealthResponse, ThemeId, UserProfileDTO } from '@chessing/shared';
 import { LogOut, Radio, Wifi, WifiOff } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { CrossedPawnsLogo } from './components/CrossedPawnsLogo.tsx';
+import { FriendsPage } from './components/FriendsPage.tsx';
 import { GameReviewPage } from './components/GameReviewPage.tsx';
 import { GameRoomPage } from './components/GameRoomPage.tsx';
 import { HomePage } from './components/HomePage.tsx';
@@ -11,13 +12,13 @@ import { LobbyPage } from './components/LobbyPage.tsx';
 import { PracticePage } from './components/PracticePage.tsx';
 import { ProfilePage } from './components/ProfilePage.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
-import { fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
+import { fetchFollows, fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
 import { LanguageSelector, useI18n } from './lib/i18n.tsx';
 import { connectSocket, type TypedClientSocket } from './lib/socket.ts';
 import { supabase } from './lib/supabase.ts';
 import { THEMES } from './lib/theme.ts';
 
-type PageView = 'home' | 'lobby' | 'leaderboard' | 'profile' | 'practice';
+type PageView = 'home' | 'lobby' | 'friends' | 'leaderboard' | 'profile' | 'practice';
 
 export function App() {
   const { t } = useI18n();
@@ -29,7 +30,13 @@ export function App() {
   const [socket, setSocket] = useState<TypedClientSocket | null>(null);
   const [socketReady, setSocketReady] = useState(false);
   const [profileUsername, setProfileUsername] = useState<string | null>(null);
+  const [unreadDmCount, setUnreadDmCount] = useState(0);
   const [activeMatch, setActiveMatch] = useState<{ gameId: string; color: 'w' | 'b' } | null>(null);
+
+  const pageRef = useRef<PageView>(page);
+  pageRef.current = page;
+  const profileIdRef = useRef<string | null>(null);
+  profileIdRef.current = profile?.id ?? null;
   const [reviewTarget, setReviewTarget] = useState<{
     gameId?: string;
     initialReview?: GameReviewDTO;
@@ -132,6 +139,18 @@ export function App() {
     s.on('queue:matched', ({ gameId, color }) => {
       setActiveMatch({ gameId, color });
     });
+    s.on('dm:received', (msg) => {
+      if (pageRef.current !== 'friends' && msg.senderId !== profileIdRef.current) {
+        setUnreadDmCount((c) => c + 1);
+      }
+    });
+
+    void fetchFollows(accessToken)
+      .then((res) => {
+        const total = res.friends.reduce((sum, f) => sum + (f.unreadCount ?? 0), 0);
+        setUnreadDmCount(total);
+      })
+      .catch(() => {});
 
     return () => {
       s.disconnect();
@@ -159,6 +178,13 @@ export function App() {
     setProfile(null);
     setAccessToken(null);
     setActiveMatch(null);
+  }
+
+  function handleProfileUpdated(updated: UserProfileDTO) {
+    if (!profileUsername || profileUsername === profile?.username) {
+      setProfileUsername(updated.username);
+    }
+    setProfile(updated);
   }
 
   function openProfile(username: string) {
@@ -192,6 +218,7 @@ export function App() {
               [
                 ['home', t('navHome')],
                 ['lobby', t('navLobby')],
+                ['friends', t('navFriends')],
                 ['leaderboard', t('navLeaderboard')],
                 ['profile', t('navProfile')],
               ] as const
@@ -205,11 +232,16 @@ export function App() {
                   setActiveMatch(null);
                   setPage(id);
                 }}
-                className={`transition ${
+                className={`inline-flex items-center gap-1.5 transition ${
                   page === id ? 'text-[#4ADE80]' : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                {label}
+                <span>{label}</span>
+                {id === 'friends' && unreadDmCount > 0 && (
+                  <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#4ADE80] px-1 text-[10px] font-extrabold text-[#05140A]">
+                    {unreadDmCount}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -312,6 +344,17 @@ export function App() {
             />
           )}
 
+          {page === 'friends' && (
+            <FriendsPage
+              token={accessToken}
+              viewer={profile}
+              socket={socket}
+              theme={theme}
+              onOpenProfile={openProfile}
+              onUnreadCountChange={setUnreadDmCount}
+            />
+          )}
+
           {page === 'leaderboard' && (
             <LeaderboardPage theme={theme} onOpenProfile={openProfile} />
           )}
@@ -322,7 +365,7 @@ export function App() {
               targetUsername={profileUsername ?? profile.username}
               token={accessToken}
               theme={theme}
-              onProfileUpdated={setProfile}
+              onProfileUpdated={handleProfileUpdated}
               onSelectTheme={handleSelectTheme}
               onReviewGame={(gameId) => setReviewTarget({ gameId })}
             />

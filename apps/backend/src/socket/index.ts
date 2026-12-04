@@ -10,9 +10,11 @@ import {
 } from '@chessing/shared';
 import { env } from '../config/env.js';
 import { ChatFilter } from '../chat/chat-filter.js';
+import { sendDirectMessage } from '../chat/direct-messages.js';
 import { GameManager } from '../game/game-manager.js';
 import { resolvePlayerInfo } from '../game/player-lookup.js';
 import { PrismaGamePersistence } from '../game/prisma-persistence.js';
+import { AppError } from '../lib/AppError.js';
 import { verifySupabaseJwt, type VerifiedAuthClaims } from '../lib/jwt.js';
 import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
@@ -69,6 +71,11 @@ const ChatSendPayloadSchema = z.object({
   text: z.string(),
 });
 
+const DmSendPayloadSchema = z.object({
+  recipientUsername: z.string().trim().min(1),
+  text: z.string(),
+});
+
 async function defaultLookupUsername(userId: string, email: string): Promise<string> {
   try {
     const user = await prisma.user.findUnique({
@@ -104,6 +111,7 @@ export function attachSocketServer(
   io: TypedSocketServer;
   gameManager: GameManager;
   matchmaking: MatchmakingService;
+  isUserOnline: (userId: string) => boolean;
   close: () => Promise<void>;
 } {
   const io: TypedSocketServer = new Server(httpServer, {
@@ -358,6 +366,37 @@ export function attachSocketServer(
       });
     });
 
+    socket.on('dm:send', async (payload, ack) => {
+      const parsed = DmSendPayloadSchema.safeParse(payload);
+      if (!parsed.success) {
+        const err = { code: 'INVALID_DM', message: 'Invalid direct message payload' };
+        ack?.({ ok: false, ...err });
+        socket.emit('error', err);
+        return;
+      }
+
+      try {
+        const msg = await sendDirectMessage({
+          senderId: userId,
+          recipientUsername: parsed.data.recipientUsername,
+          rawText: parsed.data.text,
+          emitMessage: (sent) => {
+            io.to(userRoom(sent.senderId)).to(userRoom(sent.recipientId)).emit('dm:received', sent);
+          },
+        });
+        ack?.({ ok: true, data: msg });
+      } catch (err) {
+        if (err instanceof AppError) {
+          ack?.({ ok: false, code: err.code, message: err.message });
+          socket.emit('error', { code: err.code, message: err.message });
+        } else {
+          logger.error({ err, userId }, 'Failed to send direct message');
+          ack?.({ ok: false, code: 'DM_FAILED', message: 'Failed to send message' });
+          socket.emit('error', { code: 'DM_FAILED', message: 'Failed to send message' });
+        }
+      }
+    });
+
     socket.on('disconnect', (reason) => {
       void matchmaking.leaveQueue(userId);
       const hasOtherTabs = Array.from(io.sockets.sockets.values()).some(
@@ -373,6 +412,10 @@ export function attachSocketServer(
     });
   });
 
+  function isUserOnline(targetUserId: string): boolean {
+    return (io.sockets.adapter.rooms.get(userRoom(targetUserId))?.size ?? 0) > 0;
+  }
+
   async function close(): Promise<void> {
     matchmaking.dispose();
     gameManager.dispose();
@@ -382,5 +425,5 @@ export function attachSocketServer(
     await Promise.allSettled([pubClient?.quit(), subClient?.quit()]);
   }
 
-  return { io, gameManager, matchmaking, close };
+  return { io, gameManager, matchmaking, isUserOnline, close };
 }

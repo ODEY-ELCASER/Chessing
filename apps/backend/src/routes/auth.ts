@@ -19,18 +19,20 @@ const AvatarUrlSchema = z
   .nullable()
   .optional();
 
+const UsernameSchema = z
+  .string()
+  .trim()
+  .min(3, 'Username must be at least 3 characters')
+  .max(24, 'Username must be at most 24 characters')
+  .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores');
+
 const SyncBodySchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, 'Username must be at least 3 characters')
-    .max(24, 'Username must be at most 24 characters')
-    .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores')
-    .optional(),
+  username: UsernameSchema.optional(),
   avatarUrl: AvatarUrlSchema,
 });
 
 const SettingsBodySchema = z.object({
+  username: UsernameSchema.optional(),
   statsVisibility: z.enum(['PUBLIC', 'HIDE_ALL', 'HIDE_NON_FOLLOWING']).optional(),
   theme: z.enum(['grayish-black', 'pure-black', 'dark-emerald', 'slate-navy']).optional(),
   avatarUrl: AvatarUrlSchema,
@@ -192,16 +194,30 @@ authRouter.post('/sync', requireAuth, async (req, res, next) => {
 
 /**
  * PATCH /api/v1/auth/settings
- * Updates profile privacy (statsVisibility), theme, or avatarUrl.
+ * Updates username, profile privacy (statsVisibility), theme, or avatarUrl.
  */
 authRouter.patch('/settings', requireAuth, async (req, res, next) => {
   try {
     const body = SettingsBodySchema.parse(req.body ?? {});
     const userId = req.auth!.userId;
 
+    if (body.username !== undefined) {
+      const existing = await prisma.user.findFirst({
+        where: {
+          username: { equals: body.username, mode: 'insensitive' },
+          id: { not: userId },
+        },
+        select: { id: true },
+      });
+      if (existing) {
+        throw new AppError(409, 'USERNAME_TAKEN', 'Username is already taken');
+      }
+    }
+
     const updated = await prisma.user.update({
       where: { id: userId },
       data: {
+        ...(body.username !== undefined ? { username: body.username } : {}),
         ...(body.statsVisibility !== undefined ? { statsVisibility: body.statsVisibility } : {}),
         ...(body.theme !== undefined ? { theme: body.theme } : {}),
         ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
@@ -211,6 +227,14 @@ authRouter.patch('/settings', requireAuth, async (req, res, next) => {
 
     res.json(toProfileDto(updated));
   } catch (err) {
+    if (
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      (err as { code?: string }).code === 'P2002'
+    ) {
+      return next(new AppError(409, 'USERNAME_TAKEN', 'Username is already taken'));
+    }
     next(err);
   }
 });

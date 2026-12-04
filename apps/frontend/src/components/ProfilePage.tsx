@@ -7,6 +7,7 @@ import type {
   UserProfileDTO,
 } from '@chessing/shared';
 import {
+  AtSign,
   Camera,
   Globe,
   Lock,
@@ -18,6 +19,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
+  ApiError,
   fetchUserGames,
   fetchUserProfile,
   followUser,
@@ -110,22 +112,26 @@ export function ProfilePage({
   const [tab, setTab] = useState<'stats' | 'settings'>('stats');
   const [publicProfile, setPublicProfile] = useState<PublicProfileDTO | null>(null);
   const [games, setGames] = useState<GameSummaryDTO[]>([]);
+  const [usernameInput, setUsernameInput] = useState<string>(viewer.username);
   const [visibility, setVisibility] = useState<StatsVisibility>(viewer.statsVisibility);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  async function loadProfile() {
+  async function loadProfile(usernameToLoad = targetUsername) {
     try {
       const [data, gamesRes] = await Promise.all([
-        fetchUserProfile(targetUsername, token),
-        fetchUserGames(targetUsername, 10, token),
+        fetchUserProfile(usernameToLoad, token),
+        fetchUserGames(usernameToLoad, 10, token),
       ]);
       setPublicProfile(data);
       setGames(gamesRes.games);
-      if (isOwnProfile) setVisibility(data.statsVisibility);
+      if (viewer.username === usernameToLoad) {
+        setVisibility(data.statsVisibility);
+      }
     } catch {
       setPublicProfile(null);
       setGames([]);
@@ -133,23 +139,41 @@ export function ProfilePage({
   }
 
   useEffect(() => {
+    setUsernameInput(viewer.username);
+  }, [viewer.username]);
+
+  useEffect(() => {
     setTab('stats');
     void loadProfile();
   }, [targetUsername, token]);
 
   async function handleSaveSettings() {
-    setSaving(true);
     setSaveMessage(null);
+    setSaveError(null);
+
+    const trimmedUsername = usernameInput.trim();
+    const usernameChanged = trimmedUsername !== viewer.username;
+    if (usernameChanged && !/^[a-zA-Z0-9_]{3,24}$/.test(trimmedUsername)) {
+      setSaveError(t('usernameInvalid'));
+      return;
+    }
+
+    setSaving(true);
     try {
       const updated = await updateSettings(token, {
+        ...(usernameChanged ? { username: trimmedUsername } : {}),
         statsVisibility: visibility,
         theme: theme.id,
       });
       onProfileUpdated(updated);
-      await loadProfile();
+      await loadProfile(updated.username);
       setSaveMessage(t('settingsSaved'));
     } catch (err) {
-      setSaveMessage(err instanceof Error ? err.message : t('saveFailed'));
+      if (err instanceof ApiError && err.code === 'USERNAME_TAKEN') {
+        setSaveError(t('usernameTakenError'));
+      } else {
+        setSaveError(err instanceof Error ? err.message : t('saveFailed'));
+      }
     } finally {
       setSaving(false);
     }
@@ -415,9 +439,28 @@ export function ProfilePage({
           </div>
         )}
 
-        {/* Settings Tab (Privacy + Language + Theme) */}
+        {/* Settings Tab (Username + Privacy + Language + Theme) */}
         {isOwnProfile && tab === 'settings' && (
           <div className="mt-7 w-full max-w-xl space-y-6">
+            <div className="space-y-2">
+              <label
+                htmlFor="profile-username-input"
+                className="flex items-center gap-2 text-sm font-bold text-white"
+              >
+                <AtSign className="h-4 w-4 text-[#4ADE80]" />
+                {t('usernameLabel')}
+              </label>
+              <input
+                id="profile-username-input"
+                type="text"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                maxLength={24}
+                className={`w-full rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-2.5 text-sm font-medium text-white outline-none transition focus:border-[#4ADE80]`}
+              />
+              <p className="text-xs text-zinc-400">{t('usernameHint')}</p>
+            </div>
+
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-bold text-white">
                 <Shield className="h-4 w-4 text-[#4ADE80]" />
@@ -490,6 +533,12 @@ export function ProfilePage({
                 ))}
               </div>
             </div>
+
+            {saveError && (
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-300">
+                {saveError}
+              </div>
+            )}
 
             {saveMessage && (
               <div className="rounded-xl border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-4 py-2 text-xs text-[#86EFAC]">
