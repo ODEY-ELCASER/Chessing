@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type {
   GameSummaryDTO,
   PublicProfileDTO,
@@ -6,7 +6,17 @@ import type {
   ThemeId,
   UserProfileDTO,
 } from '@chessing/shared';
-import { Globe, Lock, Microscope, Settings, Shield, UserCheck, UserPlus } from 'lucide-react';
+import {
+  Camera,
+  Globe,
+  Lock,
+  Microscope,
+  Settings,
+  Shield,
+  Trash2,
+  UserCheck,
+  UserPlus,
+} from 'lucide-react';
 import {
   fetchUserGames,
   fetchUserProfile,
@@ -15,7 +25,45 @@ import {
   updateSettings,
 } from '../lib/api.ts';
 import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
+import { supabase } from '../lib/supabase.ts';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
+
+async function resizeAvatarToJpeg(file: File): Promise<{ blob: Blob; dataUrl: string }> {
+  const bitmapUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image load failed'));
+      el.src = bitmapUrl;
+    });
+
+    const size = 192;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+
+    // Center-crop square
+    const minDim = Math.min(img.width, img.height);
+    const sx = (img.width - minDim) / 2;
+    const sy = (img.height - minDim) / 2;
+    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Blob encode failed'))),
+        'image/jpeg',
+        0.84,
+      );
+    });
+    return { blob, dataUrl };
+  } finally {
+    URL.revokeObjectURL(bitmapUrl);
+  }
+}
 
 interface ProfilePageProps {
   viewer: UserProfileDTO;
@@ -65,6 +113,9 @@ export function ProfilePage({
   const [visibility, setVisibility] = useState<StatsVisibility>(viewer.statsVisibility);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   async function loadProfile() {
     try {
@@ -111,6 +162,61 @@ export function ProfilePage({
     await loadProfile();
   }
 
+  async function handleAvatarSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+      setAvatarNotice(t('avatarInvalidType'));
+      return;
+    }
+
+    setUploadingAvatar(true);
+    setAvatarNotice(null);
+    try {
+      const { blob, dataUrl } = await resizeAvatarToJpeg(file);
+      let nextAvatarUrl = dataUrl;
+
+      if (supabase) {
+        const path = `${viewer.id}/avatar-${Date.now()}.jpg`;
+        const { error: uploadErr } = await supabase.storage
+          .from('avatars')
+          .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+        if (!uploadErr) {
+          const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+          if (urlData?.publicUrl) {
+            nextAvatarUrl = urlData.publicUrl;
+          }
+        }
+      }
+
+      const updated = await updateSettings(token, { avatarUrl: nextAvatarUrl });
+      onProfileUpdated(updated);
+      setPublicProfile((prev) => (prev ? { ...prev, avatarUrl: updated.avatarUrl } : prev));
+      setAvatarNotice(t('avatarUpdated'));
+    } catch (err) {
+      setAvatarNotice(err instanceof Error ? err.message : t('avatarFailed'));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    setUploadingAvatar(true);
+    setAvatarNotice(null);
+    try {
+      const updated = await updateSettings(token, { avatarUrl: null });
+      onProfileUpdated(updated);
+      setPublicProfile((prev) => (prev ? { ...prev, avatarUrl: null } : prev));
+      setAvatarNotice(t('avatarUpdated'));
+    } catch (err) {
+      setAvatarNotice(err instanceof Error ? err.message : t('avatarFailed'));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
   const displayName = publicProfile?.username ?? targetUsername;
 
   return (
@@ -132,6 +238,44 @@ export function ProfilePage({
             </div>
           )}
         </div>
+
+        {isOwnProfile && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={(e) => void handleAvatarSelected(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadingAvatar}
+              onClick={() => fileInputRef.current?.click()}
+              className={`inline-flex items-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3.5 py-1.5 text-xs font-semibold text-[#4ADE80] transition hover:border-[#4ADE80] disabled:opacity-50`}
+            >
+              <Camera className="h-3.5 w-3.5" />
+              {uploadingAvatar ? t('uploadingAvatar') : t('changeAvatarBtn')}
+            </button>
+            {publicProfile?.avatarUrl && (
+              <button
+                type="button"
+                disabled={uploadingAvatar}
+                onClick={() => void handleRemoveAvatar()}
+                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-400 transition hover:text-red-400 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('removeAvatarBtn')}
+              </button>
+            )}
+          </div>
+        )}
+
+        {avatarNotice && (
+          <div className="mt-2 rounded-lg border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-3 py-1 text-xs text-[#86EFAC]">
+            {avatarNotice}
+          </div>
+        )}
 
         {/* Username right below circular ring */}
         <h1 className="mt-4 text-2xl font-bold text-white">{displayName}</h1>

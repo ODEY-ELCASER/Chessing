@@ -7,6 +7,18 @@ import { requireAuth } from '../middleware/auth.js';
 
 export const authRouter = Router();
 
+const AvatarUrlSchema = z
+  .string()
+  .max(65_536, 'Avatar image is too large')
+  .refine(
+    (val) =>
+      /^https?:\/\/.+/.test(val) ||
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+    'Avatar must be an http(s) URL or compressed PNG/JPEG/WebP data URI',
+  )
+  .nullable()
+  .optional();
+
 const SyncBodySchema = z.object({
   username: z
     .string()
@@ -15,13 +27,13 @@ const SyncBodySchema = z.object({
     .max(24, 'Username must be at most 24 characters')
     .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores')
     .optional(),
-  avatarUrl: z.string().url().nullable().optional(),
+  avatarUrl: AvatarUrlSchema,
 });
 
 const SettingsBodySchema = z.object({
   statsVisibility: z.enum(['PUBLIC', 'HIDE_ALL', 'HIDE_NON_FOLLOWING']).optional(),
   theme: z.enum(['grayish-black', 'pure-black', 'dark-emerald', 'slate-navy']).optional(),
-  avatarUrl: z.string().url().nullable().optional(),
+  avatarUrl: AvatarUrlSchema,
 });
 
 function buildDefaultUsername(email: string, userId: string): string {

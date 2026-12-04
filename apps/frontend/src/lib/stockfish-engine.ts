@@ -288,3 +288,275 @@ export class StockfishAnalyzer {
     }
   }
 }
+
+export type MoveClassification =
+  | 'best'
+  | 'excellent'
+  | 'good'
+  | 'inaccuracy'
+  | 'mistake'
+  | 'blunder';
+
+export interface AnalyzedMoveResult {
+  ply: number;
+  evalBeforeCp: number;
+  evalAfterCp: number;
+  bestMoveUci: string | null;
+  bestMoveSan: string | null;
+  classification: MoveClassification;
+  accuracy: number;
+}
+
+export interface FullGameAnalysis {
+  moves: Record<number, AnalyzedMoveResult>;
+  whiteAccuracy: number;
+  blackAccuracy: number;
+  summary: {
+    w: Record<MoveClassification, number>;
+    b: Record<MoveClassification, number>;
+  };
+}
+
+interface RawPosEval {
+  cpFromWhite: number;
+  bestMoveUci: string | null;
+}
+
+function emptyCounts(): Record<MoveClassification, number> {
+  return {
+    best: 0,
+    excellent: 0,
+    good: 0,
+    inaccuracy: 0,
+    mistake: 0,
+    blunder: 0,
+  };
+}
+
+function cpToWinProbability(cpFromWhite: number): number {
+  const clamped = Math.max(-2000, Math.min(2000, cpFromWhite));
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
+}
+
+function classifyMove(
+  playedUci: string,
+  bestMoveUci: string | null,
+  evalBeforeCp: number,
+  evalAfterCp: number,
+  moverIsWhite: boolean,
+): { classification: MoveClassification; accuracy: number } {
+  const winBeforeRaw = cpToWinProbability(evalBeforeCp);
+  const winAfterRaw = cpToWinProbability(evalAfterCp);
+
+  const winBefore = moverIsWhite ? winBeforeRaw : 100 - winBeforeRaw;
+  const winAfter = moverIsWhite ? winAfterRaw : 100 - winAfterRaw;
+  const winLoss = Math.max(0, winBefore - winAfter);
+
+  const accuracy = Math.max(
+    0,
+    Math.min(100, Math.round((103.1668 * Math.exp(-0.04354 * winLoss) - 3.1669) * 10) / 10),
+  );
+
+  const isExactBest =
+    bestMoveUci !== null &&
+    playedUci.slice(0, 4).toLowerCase() === bestMoveUci.slice(0, 4).toLowerCase();
+
+  let classification: MoveClassification;
+  if (isExactBest || winLoss <= 1.5) classification = 'best';
+  else if (winLoss <= 4.5) classification = 'excellent';
+  else if (winLoss <= 9.5) classification = 'good';
+  else if (winLoss <= 18) classification = 'inaccuracy';
+  else if (winLoss <= 30) classification = 'mistake';
+  else classification = 'blunder';
+
+  return { classification, accuracy };
+}
+
+function evaluateTerminalSync(fen: string): RawPosEval | null {
+  try {
+    const chess = new Chess(fen);
+    if (chess.isCheckmate()) {
+      const whiteWon = chess.turn() === 'b';
+      return { cpFromWhite: whiteWon ? 2000 : -2000, bestMoveUci: null };
+    }
+    if (chess.isDraw()) {
+      return { cpFromWhite: 0, bestMoveUci: null };
+    }
+  } catch {
+    return { cpFromWhite: 0, bestMoveUci: null };
+  }
+  return null;
+}
+
+/**
+ * Runs sequential Stockfish 18 WASM evaluation over every ply of a game to compute
+ * per-move classifications (Best / Excellent / Good / Inaccuracy / Mistake / Blunder)
+ * and White / Black overall accuracy percentages.
+ */
+export async function runFullGameAnalysis(
+  initialFen: string,
+  moves: Array<{ ply: number; uci: string; fenAfter: string }>,
+  onProgress: (state: { done: number; total: number; analysis: FullGameAnalysis }) => void,
+  signal?: AbortSignal,
+  movetimeMs = 130,
+): Promise<FullGameAnalysis> {
+  const fens = [initialFen, ...moves.map((m) => m.fenAfter)];
+  const total = fens.length;
+
+  let worker: Worker | null = null;
+  const evals: RawPosEval[] = [];
+
+  const buildAnalysisSnapshot = (): FullGameAnalysis => {
+    const analyzedMoves: Record<number, AnalyzedMoveResult> = {};
+    const summary = { w: emptyCounts(), b: emptyCounts() };
+    let wSum = 0;
+    let wCount = 0;
+    let bSum = 0;
+    let bCount = 0;
+
+    for (let i = 0; i < moves.length; i++) {
+      const prev = evals[i];
+      const next = evals[i + 1];
+      if (!prev || !next) break;
+      const move = moves[i]!;
+      const moverIsWhite = move.ply % 2 === 1;
+      const { classification, accuracy } = classifyMove(
+        move.uci,
+        prev.bestMoveUci,
+        prev.cpFromWhite,
+        next.cpFromWhite,
+        moverIsWhite,
+      );
+      const bestMoveSan =
+        prev.bestMoveUci && prev.bestMoveUci !== '(none)'
+          ? uciToSanLine(fens[i]!, [prev.bestMoveUci], 1)[0] ?? null
+          : null;
+
+      analyzedMoves[move.ply] = {
+        ply: move.ply,
+        evalBeforeCp: prev.cpFromWhite,
+        evalAfterCp: next.cpFromWhite,
+        bestMoveUci: prev.bestMoveUci,
+        bestMoveSan,
+        classification,
+        accuracy,
+      };
+
+      if (moverIsWhite) {
+        summary.w[classification]++;
+        wSum += accuracy;
+        wCount++;
+      } else {
+        summary.b[classification]++;
+        bSum += accuracy;
+        bCount++;
+      }
+    }
+
+    return {
+      moves: analyzedMoves,
+      whiteAccuracy: wCount > 0 ? Math.round((wSum / wCount) * 10) / 10 : 100,
+      blackAccuracy: bCount > 0 ? Math.round((bSum / bCount) * 10) / 10 : 100,
+      summary,
+    };
+  };
+
+  if (typeof Worker !== 'undefined') {
+    try {
+      worker = new Worker('/stockfish/stockfish-18-lite-single.js');
+      await new Promise<void>((resolve, reject) => {
+        if (!worker) return reject(new Error('No worker'));
+        const timeout = setTimeout(() => reject(new Error('Stockfish init timeout')), 8000);
+        const onMsg = (ev: MessageEvent<string>) => {
+          if (ev.data === 'readyok') {
+            clearTimeout(timeout);
+            worker?.removeEventListener('message', onMsg);
+            resolve();
+          }
+        };
+        worker.addEventListener('message', onMsg);
+        worker.onerror = () => {
+          clearTimeout(timeout);
+          reject(new Error('Worker failed'));
+        };
+        worker.postMessage('uci');
+        worker.postMessage('isready');
+      });
+    } catch {
+      worker?.terminate();
+      worker = null;
+    }
+  }
+
+  try {
+    for (let i = 0; i < fens.length; i++) {
+      if (signal?.aborted) break;
+      const fen = fens[i]!;
+      const terminal = evaluateTerminalSync(fen);
+
+      if (terminal) {
+        evals.push(terminal);
+      } else if (worker) {
+        const res = await new Promise<RawPosEval>((resolve) => {
+          let latestCp = 0;
+          const turn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+          const sign = turn === 'w' ? 1 : -1;
+
+          const finish = (bestMoveUci: string | null) => {
+            clearTimeout(timer);
+            worker?.removeEventListener('message', onLine);
+            resolve({ cpFromWhite: latestCp, bestMoveUci });
+          };
+
+          const timer = setTimeout(() => finish(null), movetimeMs + 1500);
+
+          const onLine = (ev: MessageEvent<string>) => {
+            const line = ev.data;
+            if (typeof line !== 'string') return;
+            if (line.startsWith('info ') && line.includes(' score ')) {
+              const cpMatch = /\bscore\s+cp\s+(-?\d+)/.exec(line);
+              const mateMatch = /\bscore\s+mate\s+(-?\d+)/.exec(line);
+              if (mateMatch) {
+                const mateN = Number(mateMatch[1]) * sign;
+                latestCp = mateN >= 0 ? 1800 : -1800;
+              } else if (cpMatch) {
+                latestCp = Number(cpMatch[1]) * sign;
+              }
+            } else if (line.startsWith('bestmove')) {
+              const best = line.split(/\s+/)[1] ?? null;
+              finish(best && best !== '(none)' ? best : null);
+            }
+          };
+
+          worker?.addEventListener('message', onLine);
+          worker?.postMessage(`position fen ${fen}`);
+          worker?.postMessage(`go movetime ${movetimeMs}`);
+        });
+        evals.push(res);
+      } else {
+        const heur = evaluateFenPawns(fen);
+        const cp = Math.round(((heur.whitePct - 50) / 50) * 600);
+        evals.push({ cpFromWhite: cp, bestMoveUci: null });
+      }
+
+      if (!signal?.aborted) {
+        onProgress({
+          done: i + 1,
+          total,
+          analysis: buildAnalysisSnapshot(),
+        });
+      }
+    }
+  } finally {
+    if (worker) {
+      try {
+        worker.postMessage('quit');
+        worker.terminate();
+      } catch {
+        // Ignore terminate errors
+      }
+    }
+  }
+
+  return buildAnalysisSnapshot();
+}
