@@ -324,6 +324,26 @@ describe('Username rename & Friend direct messages', () => {
     expect(ok.body.username).toBe('alice_gm');
   });
 
+  it('rejects profane usernames in all languages while allowing safe names', async () => {
+    const aliceToken = await makeToken(ALICE_ID, 'alice@chessing.dev');
+
+    for (const bad of ['x_amk_99', 'siktirgit1', 'p1c_pro', 'fuckyou99', 'Hurensohn_1', 'suka99']) {
+      const res = await request(app)
+        .patch('/api/v1/auth/settings')
+        .set('Authorization', `Bearer ${aliceToken}`)
+        .send({ username: bad });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('USERNAME_PROFANE');
+    }
+
+    const safe = await request(app)
+      .patch('/api/v1/auth/settings')
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({ username: 'picasso_classic99' });
+    expect(safe.status).toBe(200);
+    expect(safe.body.username).toBe('picasso_classic99');
+  });
+
   it('enforces mutual friendship for DMs, tracks unread counts, and marks messages read', async () => {
     const aliceToken = await makeToken(ALICE_ID, 'alice@chessing.dev');
     const bobToken = await makeToken(BOB_ID, 'bob@chessing.dev');

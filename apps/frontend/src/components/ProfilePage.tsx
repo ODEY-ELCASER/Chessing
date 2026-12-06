@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import type {
-  GameSummaryDTO,
-  PublicProfileDTO,
-  StatsVisibility,
-  ThemeId,
-  UserProfileDTO,
+import {
+  isProfaneUsername,
+  type GameSummaryDTO,
+  type PublicProfileDTO,
+  type StatsVisibility,
+  type ThemeId,
+  type UserProfileDTO,
 } from '@chessing/shared';
 import {
   AtSign,
@@ -158,6 +159,10 @@ export function ProfilePage({
       setSaveError(t('usernameInvalid'));
       return;
     }
+    if (usernameChanged && isProfaneUsername(trimmedUsername)) {
+      setSaveError(t('usernameProfane'));
+      return;
+    }
 
     setSaving(true);
     try {
@@ -172,6 +177,8 @@ export function ProfilePage({
     } catch (err) {
       if (err instanceof ApiError && err.code === 'USERNAME_TAKEN') {
         setSaveError(t('usernameTakenError'));
+      } else if (err instanceof ApiError && err.code === 'USERNAME_PROFANE') {
+        setSaveError(t('usernameProfane'));
       } else {
         setSaveError(err instanceof Error ? err.message : t('saveFailed'));
       }

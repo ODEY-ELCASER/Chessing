@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { isProfaneUsername } from '@chessing/shared';
 import { X } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
 import { supabase } from '../lib/supabase.ts';
@@ -40,11 +41,16 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         if (signInError) throw signInError;
         onClose();
       } else {
+        const cleanUsername = username.trim();
+        if (cleanUsername && isProfaneUsername(cleanUsername)) {
+          setError(t('usernameProfane'));
+          return;
+        }
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: username.trim() ? { username: username.trim() } : undefined,
+            data: cleanUsername ? { username: cleanUsername } : undefined,
           },
         });
         if (signUpError) throw signUpError;

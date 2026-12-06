@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { TIME_CATEGORIES, type StatsVisibility, type ThemeId, type UserProfileDTO } from '@chessing/shared';
+import {
+  isProfaneUsername,
+  TIME_CATEGORIES,
+  type StatsVisibility,
+  type ThemeId,
+  type UserProfileDTO,
+} from '@chessing/shared';
 import { AppError } from '../lib/AppError.js';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -45,7 +51,8 @@ function buildDefaultUsername(email: string, userId: string): string {
     .slice(0, 14);
   const suffix = userId.replace(/-/g, '').slice(0, 6);
   const base = prefix && prefix.length >= 3 ? prefix : 'player';
-  return `${base}_${suffix}`;
+  const candidate = `${base}_${suffix}`;
+  return isProfaneUsername(candidate) ? `player_${suffix}` : candidate;
 }
 
 function toProfileDto(user: {
@@ -120,6 +127,9 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
 authRouter.post('/sync', requireAuth, async (req, res, next) => {
   try {
     const body = SyncBodySchema.parse(req.body ?? {});
+    if (body.username !== undefined && isProfaneUsername(body.username)) {
+      throw new AppError(400, 'USERNAME_PROFANE', 'Username contains inappropriate language');
+    }
     const { userId, email } = req.auth!;
 
     const existing = await prisma.user.findUnique({
@@ -202,6 +212,9 @@ authRouter.patch('/settings', requireAuth, async (req, res, next) => {
     const userId = req.auth!.userId;
 
     if (body.username !== undefined) {
+      if (isProfaneUsername(body.username)) {
+        throw new AppError(400, 'USERNAME_PROFANE', 'Username contains inappropriate language');
+      }
       const existing = await prisma.user.findFirst({
         where: {
           username: { equals: body.username, mode: 'insensitive' },

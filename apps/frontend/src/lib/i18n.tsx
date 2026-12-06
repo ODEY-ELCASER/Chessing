@@ -304,6 +304,7 @@ const tr = {
   reviewPrevMove: 'Önceki Hamle',
   reviewNextMove: 'Sonraki Hamle',
   reviewLastMove: 'Sona Git',
+  usernameProfane: 'Kullanıcı adı küfür veya uygunsuz ifadeler içeremez.',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -581,6 +582,7 @@ const en: Messages = {
   reviewPrevMove: 'Previous Move',
   reviewNextMove: 'Next Move',
   reviewLastMove: 'Last Move',
+  usernameProfane: 'Username cannot contain profanity or inappropriate words.',
 };
 
 const ar: Messages = {
@@ -854,6 +856,7 @@ const ar: Messages = {
   reviewPrevMove: 'النقلة السابقة',
   reviewNextMove: 'النقلة التالية',
   reviewLastMove: 'النقلة الأخيرة',
+  usernameProfane: 'لا يمكن أن يحتوي اسم المستخدم على ألفاظ مسيئة.',
 };
 
 const ru: Messages = {
@@ -1128,6 +1131,7 @@ const ru: Messages = {
   reviewPrevMove: 'Предыдущий ход',
   reviewNextMove: 'Следующий ход',
   reviewLastMove: 'Последний ход',
+  usernameProfane: 'Имя пользователя не может содержать ненормативную лексику.',
 };
 
 const zh: Messages = {
@@ -1400,6 +1404,7 @@ const zh: Messages = {
   reviewPrevMove: '上一步',
   reviewNextMove: '下一步',
   reviewLastMove: '最后一步',
+  usernameProfane: '用户名不能包含脏话或不当词汇。',
 };
 
 const de: Messages = {
@@ -1675,6 +1680,7 @@ const de: Messages = {
   reviewPrevMove: 'Vorheriger Zug',
   reviewNextMove: 'Nächster Zug',
   reviewLastMove: 'Letzter Zug',
+  usernameProfane: 'Der Benutzername darf keine Beleidigungen oder Kraftausdrücke enthalten.',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

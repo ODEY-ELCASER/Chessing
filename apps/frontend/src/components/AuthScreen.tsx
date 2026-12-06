@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { isProfaneUsername } from '@chessing/shared';
 import { LanguageSelector, useI18n } from '../lib/i18n.tsx';
 import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.ts';
@@ -42,11 +43,16 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
         if (signInError) throw signInError;
         onSuccess?.();
       } else {
+        const cleanUsername = username.trim();
+        if (cleanUsername && isProfaneUsername(cleanUsername)) {
+          setError(t('usernameProfane'));
+          return;
+        }
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: username.trim() ? { username: username.trim() } : undefined,
+            data: cleanUsername ? { username: cleanUsername } : undefined,
           },
         });
         if (signUpError) throw signUpError;

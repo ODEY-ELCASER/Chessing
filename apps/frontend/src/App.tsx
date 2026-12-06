@@ -13,7 +13,7 @@ import { PracticePage } from './components/PracticePage.tsx';
 import { ProfilePage } from './components/ProfilePage.tsx';
 import { SetPasswordForm } from './components/SetPasswordForm.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
-import { fetchFollows, fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
+import { ApiError, fetchFollows, fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
 import { LanguageSelector, useI18n } from './lib/i18n.tsx';
 import { connectSocket, type TypedClientSocket } from './lib/socket.ts';
 import { supabase } from './lib/supabase.ts';
@@ -89,10 +89,21 @@ export function App() {
       }
       setOauthError(null);
       try {
-        const synced = await syncProfile(token, {
-          ...(meta?.username ? { username: meta.username } : {}),
-          ...(meta?.avatarUrl ? { avatarUrl: meta.avatarUrl } : {}),
-        });
+        let synced: UserProfileDTO;
+        try {
+          synced = await syncProfile(token, {
+            ...(meta?.username ? { username: meta.username } : {}),
+            ...(meta?.avatarUrl ? { avatarUrl: meta.avatarUrl } : {}),
+          });
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'USERNAME_PROFANE' && meta?.username) {
+            synced = await syncProfile(token, {
+              ...(meta?.avatarUrl ? { avatarUrl: meta.avatarUrl } : {}),
+            });
+          } else {
+            throw err;
+          }
+        }
         setProfile(synced);
         if (synced.theme && synced.theme in THEMES) {
           setThemeId(synced.theme);
