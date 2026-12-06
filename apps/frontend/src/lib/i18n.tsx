@@ -313,6 +313,7 @@ const tr = {
   startAiMatchBtn: 'Maça Başla',
   aiChangeLevelNewMatch: 'Yeni Maç / Seviye Değiştir',
   aiLevelLockedHint: 'Maç sırasında kilitli',
+  stockfishOfflineWarning: 'Stockfish 18 yüklenemedi; geçici tahmini değerler gösteriliyor.',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -599,6 +600,7 @@ const en: Messages = {
   startAiMatchBtn: 'Start Match',
   aiChangeLevelNewMatch: 'New Match / Change Level',
   aiLevelLockedHint: 'Locked during match',
+  stockfishOfflineWarning: 'Stockfish 18 could not be loaded; showing offline estimates.',
 };
 
 const ar: Messages = {
@@ -881,6 +883,7 @@ const ar: Messages = {
   startAiMatchBtn: 'ابدأ المباراة',
   aiChangeLevelNewMatch: 'مباراة جديدة / تغيير المستوى',
   aiLevelLockedHint: 'مقفل أثناء المباراة',
+  stockfishOfflineWarning: 'تعذر تحميل Stockfish 18؛ يتم عرض تقديرات دون اتصال.',
 };
 
 const ru: Messages = {
@@ -1164,6 +1167,7 @@ const ru: Messages = {
   startAiMatchBtn: 'Начать партию',
   aiChangeLevelNewMatch: 'Новая партия / Сменить уровень',
   aiLevelLockedHint: 'Заблокировано во время партии',
+  stockfishOfflineWarning: 'Не удалось загрузить Stockfish 18; показана офлайн-оценка.',
 };
 
 const zh: Messages = {
@@ -1445,6 +1449,7 @@ const zh: Messages = {
   startAiMatchBtn: '开始对局',
   aiChangeLevelNewMatch: '新对局 / 更换难度',
   aiLevelLockedHint: '对局期间已锁定',
+  stockfishOfflineWarning: '无法加载 Stockfish 18，当前显示离线估算值。',
 };
 
 const de: Messages = {
@@ -1729,6 +1734,7 @@ const de: Messages = {
   startAiMatchBtn: 'Partie starten',
   aiChangeLevelNewMatch: 'Neue Partie / Stufe ändern',
   aiLevelLockedHint: 'Während der Partie gesperrt',
+  stockfishOfflineWarning: 'Stockfish 18 konnte nicht geladen werden; zeige Offline-Schätzung.',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

@@ -171,9 +171,9 @@ export function GameReviewPage({
   const currentFen = review ? (activeMove?.fenAfter ?? review.initialFen) : null;
 
   useEffect(() => {
-    if (!currentFen || !analyzerRef.current) return;
+    if (!currentFen || !analyzerRef.current || analysisProgress.running) return;
     analyzerRef.current.analyze(currentFen, setSfEval, 14);
-  }, [currentFen]);
+  }, [currentFen, analysisProgress.running]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -401,7 +401,7 @@ export function GameReviewPage({
             <div className="flex items-center justify-between">
               <span className="font-bold text-white">♔ {review.game.white.username}</span>
               <div className="flex items-center gap-2">
-                {fullAnalysis && (
+                {fullAnalysis?.usedEngine && (
                   <span
                     dir="ltr"
                     className="font-mono-tabular rounded-md bg-zinc-100/10 px-2 py-0.5 text-[11px] font-bold text-[#4ADE80]"
@@ -417,7 +417,7 @@ export function GameReviewPage({
             <div className="flex items-center justify-between">
               <span className="font-bold text-zinc-300">♚ {review.game.black.username}</span>
               <div className="flex items-center gap-2">
-                {fullAnalysis && (
+                {fullAnalysis?.usedEngine && (
                   <span
                     dir="ltr"
                     className="font-mono-tabular rounded-md bg-zinc-100/10 px-2 py-0.5 text-[11px] font-bold text-[#4ADE80]"
@@ -432,6 +432,12 @@ export function GameReviewPage({
             </div>
           </div>
 
+          {fullAnalysis && !fullAnalysis.usedEngine && !analysisProgress.running && (
+            <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+              {t('stockfishOfflineWarning')}
+            </div>
+          )}
+
           {activeMove && (
             <div className="mt-3 space-y-1.5 rounded-xl bg-zinc-900/70 px-3 py-2 text-xs text-zinc-300">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -445,7 +451,7 @@ export function GameReviewPage({
                     {(activeMove.timeSpentMs / 1000).toFixed(1)} {t('secShort')}
                   </span>
                 </span>
-                {fullAnalysis?.moves[activeMove.ply] && (() => {
+                {fullAnalysis?.usedEngine && fullAnalysis.moves[activeMove.ply] && (() => {
                   const info = fullAnalysis.moves[activeMove.ply]!;
                   const meta = CLASSIFICATION_META[info.classification];
                   return (
@@ -484,8 +490,14 @@ export function GameReviewPage({
               Array.from({ length: Math.ceil(totalMoves / 2) }).map((_, rowIdx) => {
                 const wMove = review.moves[rowIdx * 2];
                 const bMove = review.moves[rowIdx * 2 + 1];
-                const wCls = wMove ? fullAnalysis?.moves[wMove.ply]?.classification : undefined;
-                const bCls = bMove ? fullAnalysis?.moves[bMove.ply]?.classification : undefined;
+                const wCls =
+                  wMove && fullAnalysis?.usedEngine
+                    ? fullAnalysis.moves[wMove.ply]?.classification
+                    : undefined;
+                const bCls =
+                  bMove && fullAnalysis?.usedEngine
+                    ? fullAnalysis.moves[bMove.ply]?.classification
+                    : undefined;
                 return (
                   <div
                     key={rowIdx}

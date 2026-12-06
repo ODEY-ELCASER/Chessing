@@ -199,7 +199,8 @@ export class StockfishAnalyzer {
     this.worker.postMessage(`go depth ${this.activeDepth}`);
   }
 
-  private handleLine(line: string): void {
+  private handleLine(rawLine: string): void {
+    const line = rawLine.trim();
     if (line === 'readyok') {
       this.isReady = true;
       if (!this.isSearching && this.pendingFen) {
@@ -311,6 +312,7 @@ export interface FullGameAnalysis {
   moves: Record<number, AnalyzedMoveResult>;
   whiteAccuracy: number;
   blackAccuracy: number;
+  usedEngine: boolean;
   summary: {
     w: Record<MoveClassification, number>;
     b: Record<MoveClassification, number>;
@@ -359,14 +361,17 @@ function classifyMove(
 
   const isExactBest =
     bestMoveUci !== null &&
-    playedUci.slice(0, 4).toLowerCase() === bestMoveUci.slice(0, 4).toLowerCase();
+    playedUci.slice(0, 4).toLowerCase() === bestMoveUci.slice(0, 4).toLowerCase() &&
+    (playedUci.length <= 4 ||
+      bestMoveUci.length <= 4 ||
+      playedUci[4]?.toLowerCase() === bestMoveUci[4]?.toLowerCase());
 
   let classification: MoveClassification;
-  if (isExactBest || winLoss <= 1.5) classification = 'best';
-  else if (winLoss <= 4.5) classification = 'excellent';
-  else if (winLoss <= 9.5) classification = 'good';
-  else if (winLoss <= 18) classification = 'inaccuracy';
-  else if (winLoss <= 30) classification = 'mistake';
+  if (isExactBest || winLoss <= 0.3) classification = 'best';
+  else if (winLoss <= 2.0) classification = 'excellent';
+  else if (winLoss <= 5.0) classification = 'good';
+  else if (winLoss <= 11.0) classification = 'inaccuracy';
+  else if (winLoss <= 22.0) classification = 'mistake';
   else classification = 'blunder';
 
   return { classification, accuracy };
@@ -398,12 +403,13 @@ export async function runFullGameAnalysis(
   moves: Array<{ ply: number; uci: string; fenAfter: string }>,
   onProgress: (state: { done: number; total: number; analysis: FullGameAnalysis }) => void,
   signal?: AbortSignal,
-  movetimeMs = 130,
+  movetimeMs = 150,
 ): Promise<FullGameAnalysis> {
   const fens = [initialFen, ...moves.map((m) => m.fenAfter)];
   const total = fens.length;
 
   let worker: Worker | null = null;
+  let usedEngine = false;
   const evals: RawPosEval[] = [];
 
   const buildAnalysisSnapshot = (): FullGameAnalysis => {
@@ -457,6 +463,7 @@ export async function runFullGameAnalysis(
       moves: analyzedMoves,
       whiteAccuracy: wCount > 0 ? Math.round((wSum / wCount) * 10) / 10 : 100,
       blackAccuracy: bCount > 0 ? Math.round((bSum / bCount) * 10) / 10 : 100,
+      usedEngine,
       summary,
     };
   };
@@ -466,9 +473,12 @@ export async function runFullGameAnalysis(
       worker = new Worker('/stockfish/stockfish-18-lite-single.js');
       await new Promise<void>((resolve, reject) => {
         if (!worker) return reject(new Error('No worker'));
-        const timeout = setTimeout(() => reject(new Error('Stockfish init timeout')), 8000);
+        const timeout = setTimeout(() => reject(new Error('Stockfish init timeout')), 25_000);
         const onMsg = (ev: MessageEvent<string>) => {
-          if (ev.data === 'readyok') {
+          const msg = typeof ev.data === 'string' ? ev.data.trim() : '';
+          if (msg === 'uciok') {
+            worker?.postMessage('isready');
+          } else if (msg === 'readyok') {
             clearTimeout(timeout);
             worker?.removeEventListener('message', onMsg);
             resolve();
@@ -480,11 +490,13 @@ export async function runFullGameAnalysis(
           reject(new Error('Worker failed'));
         };
         worker.postMessage('uci');
-        worker.postMessage('isready');
       });
+      worker.postMessage('ucinewgame');
+      usedEngine = true;
     } catch {
       worker?.terminate();
       worker = null;
+      usedEngine = false;
     }
   }
 
@@ -508,17 +520,24 @@ export async function runFullGameAnalysis(
             resolve({ cpFromWhite: latestCp, bestMoveUci });
           };
 
-          const timer = setTimeout(() => finish(null), movetimeMs + 1500);
+          const timer = setTimeout(() => finish(null), movetimeMs + 2500);
 
           const onLine = (ev: MessageEvent<string>) => {
-            const line = ev.data;
-            if (typeof line !== 'string') return;
+            const line = typeof ev.data === 'string' ? ev.data.trim() : '';
+            if (!line) return;
             if (line.startsWith('info ') && line.includes(' score ')) {
+              const depthMatch = /\bdepth\s+(\d+)/.exec(line);
+              const depth = depthMatch ? Number(depthMatch[1]) : 1;
+              if ((line.includes(' upperbound') || line.includes(' lowerbound')) && depth > 2) {
+                return;
+              }
               const cpMatch = /\bscore\s+cp\s+(-?\d+)/.exec(line);
               const mateMatch = /\bscore\s+mate\s+(-?\d+)/.exec(line);
               if (mateMatch) {
-                const mateN = Number(mateMatch[1]) * sign;
-                latestCp = mateN >= 0 ? 1800 : -1800;
+                const matePlies = Number(mateMatch[1]);
+                const mateFromWhite = matePlies * sign;
+                const scoreMag = Math.max(1400, 2000 - Math.abs(matePlies) * 20);
+                latestCp = mateFromWhite >= 0 ? scoreMag : -scoreMag;
               } else if (cpMatch) {
                 latestCp = Number(cpMatch[1]) * sign;
               }
