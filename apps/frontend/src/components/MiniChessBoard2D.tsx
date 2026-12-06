@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { useI18n } from '../lib/i18n.tsx';
 
 const UNICODE_PIECES: Record<string, string> = {
   wp: '♙',
@@ -24,6 +25,7 @@ interface MiniChessBoard2DProps {
  * Compact read-only 2D chessboard rendering a FEN snapshot (e.g. final checkmate position).
  */
 export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
+  const { t } = useI18n();
   let chess: Chess;
   try {
     chess = new Chess(fen);
@@ -40,7 +42,7 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
       dir="ltr"
       className="grid shrink-0 grid-cols-8 grid-rows-8 overflow-hidden rounded-lg border border-zinc-700/80 shadow-md select-none"
       style={{ width: sizePx, height: sizePx }}
-      aria-label="2D Satranç Pozisyonu"
+      aria-label={t('board2dAria')}
     >
       {board.flatMap((row, r) =>
         row.map((cell, c) => {

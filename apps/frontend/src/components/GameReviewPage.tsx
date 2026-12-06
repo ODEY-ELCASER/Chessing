@@ -322,7 +322,7 @@ export function GameReviewPage({
               onClick={() => setPlyIndex(0)}
               disabled={plyIndex === 0}
               className={`rounded-lg border ${theme.borderClass} ${theme.elevatedClass} p-2 text-zinc-200 disabled:opacity-40`}
-              aria-label="Başa Dön"
+              aria-label={t('reviewFirstMove')}
             >
               <ChevronsLeft className="h-4 w-4" />
             </button>
@@ -331,7 +331,7 @@ export function GameReviewPage({
               onClick={() => setPlyIndex((p) => Math.max(0, p - 1))}
               disabled={plyIndex === 0}
               className={`rounded-lg border ${theme.borderClass} ${theme.elevatedClass} p-2 text-zinc-200 disabled:opacity-40`}
-              aria-label="Önceki Hamle"
+              aria-label={t('reviewPrevMove')}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -340,7 +340,7 @@ export function GameReviewPage({
               onClick={() => setPlyIndex((p) => Math.min(totalMoves, p + 1))}
               disabled={plyIndex === totalMoves}
               className="rounded-lg bg-[#4ADE80] p-2 text-[#05140A] disabled:opacity-40"
-              aria-label="Sonraki Hamle"
+              aria-label={t('reviewNextMove')}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -349,7 +349,7 @@ export function GameReviewPage({
               onClick={() => setPlyIndex(totalMoves)}
               disabled={plyIndex === totalMoves}
               className={`rounded-lg border ${theme.borderClass} ${theme.elevatedClass} p-2 text-zinc-200 disabled:opacity-40`}
-              aria-label="Sona Git"
+              aria-label={t('reviewLastMove')}
             >
               <ChevronsRight className="h-4 w-4" />
             </button>

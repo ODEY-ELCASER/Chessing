@@ -385,7 +385,7 @@ export function LobbyPage({
               type="button"
               onClick={() => void handleSearchSubmit()}
               className="rounded-xl bg-[#4ADE80] px-3 py-2 text-xs font-bold text-[#05140A]"
-              aria-label="Search"
+              aria-label={t('friendsSearchBtn')}
             >
               <Search className="h-4 w-4" />
             </button>
@@ -525,17 +525,17 @@ export function LobbyPage({
             {t('backgroundTheme')}
           </div>
           <div className="flex items-center gap-3">
-            {THEME_LIST.map((t) => (
+            {THEME_LIST.map((item) => (
               <button
-                key={t.id}
+                key={item.id}
                 type="button"
-                title={t.label}
-                onClick={() => onSelectTheme(t.id)}
+                title={t(item.labelKey)}
+                onClick={() => onSelectTheme(item.id)}
                 className={`h-9 w-9 rounded-full border-2 transition ${
-                  theme.id === t.id ? 'scale-110 border-[#4ADE80]' : 'border-zinc-600'
+                  theme.id === item.id ? 'scale-110 border-[#4ADE80]' : 'border-zinc-600'
                 }`}
-                style={{ backgroundColor: t.swatchHex }}
-                aria-label={t.label}
+                style={{ backgroundColor: item.swatchHex }}
+                aria-label={t(item.labelKey)}
               />
             ))}
           </div>

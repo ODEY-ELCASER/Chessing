@@ -1,8 +1,9 @@
 import type { ThemeId } from '@chessing/shared';
+import type { TranslationKey } from './i18n.tsx';
 
 export interface ThemePalette {
   id: ThemeId;
-  label: string;
+  labelKey: TranslationKey;
   bgClass: string;
   surfaceClass: string;
   elevatedClass: string;
@@ -13,7 +14,7 @@ export interface ThemePalette {
 export const THEMES: Record<ThemeId, ThemePalette> = {
   'grayish-black': {
     id: 'grayish-black',
-    label: 'Grimsi Siyah (Varsayılan)',
+    labelKey: 'themeGrayishBlack',
     bgClass: 'bg-[#121417]',
     surfaceClass: 'bg-[#1A1D22]',
     elevatedClass: 'bg-[#23272F]',
@@ -22,7 +23,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
   },
   'pure-black': {
     id: 'pure-black',
-    label: 'Saf Siyah',
+    labelKey: 'themePureBlack',
     bgClass: 'bg-[#050507]',
     surfaceClass: 'bg-[#0B0C0F]',
     elevatedClass: 'bg-[#121419]',
@@ -31,7 +32,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
   },
   'dark-emerald': {
     id: 'dark-emerald',
-    label: 'Koyu Zümrüt',
+    labelKey: 'themeDarkEmerald',
     bgClass: 'bg-[#0B1411]',
     surfaceClass: 'bg-[#111F1A]',
     elevatedClass: 'bg-[#172A23]',
@@ -40,7 +41,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
   },
   'slate-navy': {
     id: 'slate-navy',
-    label: 'Gece Mavisi',
+    labelKey: 'themeSlateNavy',
     bgClass: 'bg-[#0B101B]',
     surfaceClass: 'bg-[#121928]',
     elevatedClass: 'bg-[#192236]',

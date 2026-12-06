@@ -529,7 +529,7 @@ export function ProfilePage({
                       className="h-4 w-4 shrink-0 rounded-full border border-zinc-500"
                       style={{ backgroundColor: themeOpt.swatchHex }}
                     />
-                    <span className="truncate">{themeOpt.label.split(' ')[0]}</span>
+                    <span className="truncate">{t(themeOpt.labelKey)}</span>
                   </button>
                 ))}
               </div>

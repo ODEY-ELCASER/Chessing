@@ -23,7 +23,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) {
-      setError('Supabase yapılandırması (.env) eksik.');
+      setError(t('supabaseMissing'));
       return;
     }
 
@@ -51,11 +51,11 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         if (data.session) {
           onClose();
         } else {
-          setInfo('Kayıt başarılı! Lütfen e-posta adresine gelen doğrulama bağlantısını onayla.');
+          setInfo(t('registerCheckEmail'));
         }
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Kimlik doğrulama başarısız.');
+      setError(err instanceof Error ? err.message : t('authFailed'));
     } finally {
       setLoading(false);
     }
@@ -63,7 +63,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
 
   async function handleOAuth(provider: 'google' | 'github') {
     if (!supabase) {
-      setError('Supabase yapılandırması (.env) eksik.');
+      setError(t('supabaseMissing'));
       return;
     }
     setError(null);
@@ -113,7 +113,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-            aria-label="Kapat"
+            aria-label={t('closeBtn')}
           >
             <X className="h-4 w-4" />
           </button>

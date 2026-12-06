@@ -465,7 +465,7 @@ export function GameRoomPage({
                 type="button"
                 onClick={handleSendChat}
                 className="rounded-xl bg-[#4ADE80] px-3 py-2 text-[#05140A]"
-                aria-label="Gönder"
+                aria-label={t('friendsChatSend')}
               >
                 <Send className="h-3.5 w-3.5" />
               </button>

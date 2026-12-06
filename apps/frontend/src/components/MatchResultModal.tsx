@@ -107,13 +107,13 @@ export function MatchResultModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Maç Sonucu"
+      aria-label={t('matchEnded')}
     >
       <div className="relative w-full max-w-md rounded-2xl border border-[#4ADE80]/40 bg-[#121417] p-6 text-center shadow-2xl">
         <button
           type="button"
           onClick={onClose}
-          aria-label="Sonuç Ekranını Kapat"
+          aria-label={t('closeBtn')}
           className="absolute top-4 right-4 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
         >
           <X className="h-4 w-4" />

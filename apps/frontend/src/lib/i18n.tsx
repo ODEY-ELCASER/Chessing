@@ -293,6 +293,17 @@ const tr = {
   passwordUpdated: 'Şifren güncellendi.',
   passwordTooShort: 'Şifre en az 6 karakter olmalı.',
   passwordMismatch: 'Şifreler eşleşmiyor.',
+  themeGrayishBlack: 'Grimsi Siyah',
+  themePureBlack: 'Saf Siyah',
+  themeDarkEmerald: 'Koyu Zümrüt',
+  themeSlateNavy: 'Gece Mavisi',
+  closeBtn: 'Kapat',
+  board3dAria: '3D Satranç Tahtası',
+  board2dAria: '2D Satranç Pozisyonu',
+  reviewFirstMove: 'Başa Dön',
+  reviewPrevMove: 'Önceki Hamle',
+  reviewNextMove: 'Sonraki Hamle',
+  reviewLastMove: 'Sona Git',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -559,6 +570,17 @@ const en: Messages = {
   passwordUpdated: 'Your password has been updated.',
   passwordTooShort: 'Password must be at least 6 characters.',
   passwordMismatch: 'Passwords do not match.',
+  themeGrayishBlack: 'Grayish Black',
+  themePureBlack: 'Pure Black',
+  themeDarkEmerald: 'Dark Emerald',
+  themeSlateNavy: 'Night Navy',
+  closeBtn: 'Close',
+  board3dAria: '3D Chessboard',
+  board2dAria: '2D Chess Position',
+  reviewFirstMove: 'First Move',
+  reviewPrevMove: 'Previous Move',
+  reviewNextMove: 'Next Move',
+  reviewLastMove: 'Last Move',
 };
 
 const ar: Messages = {
@@ -821,6 +843,17 @@ const ar: Messages = {
   passwordUpdated: 'تم تحديث كلمة المرور.',
   passwordTooShort: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
   passwordMismatch: 'كلمتا المرور غير متطابقتين.',
+  themeGrayishBlack: 'أسود رمادي',
+  themePureBlack: 'أسود نقي',
+  themeDarkEmerald: 'زمردي داكن',
+  themeSlateNavy: 'أزرق ليلي',
+  closeBtn: 'إغلاق',
+  board3dAria: 'رقعة شطرنج ثلاثية الأبعاد',
+  board2dAria: 'وضعية شطرنج ثنائية الأبعاد',
+  reviewFirstMove: 'النقلة الأولى',
+  reviewPrevMove: 'النقلة السابقة',
+  reviewNextMove: 'النقلة التالية',
+  reviewLastMove: 'النقلة الأخيرة',
 };
 
 const ru: Messages = {
@@ -1084,6 +1117,17 @@ const ru: Messages = {
   passwordUpdated: 'Пароль обновлён.',
   passwordTooShort: 'Пароль должен содержать не менее 6 символов.',
   passwordMismatch: 'Пароли не совпадают.',
+  themeGrayishBlack: 'Серо-чёрный',
+  themePureBlack: 'Чистый чёрный',
+  themeDarkEmerald: 'Тёмный изумруд',
+  themeSlateNavy: 'Ночной синий',
+  closeBtn: 'Закрыть',
+  board3dAria: '3D шахматная доска',
+  board2dAria: '2D шахматная позиция',
+  reviewFirstMove: 'Первый ход',
+  reviewPrevMove: 'Предыдущий ход',
+  reviewNextMove: 'Следующий ход',
+  reviewLastMove: 'Последний ход',
 };
 
 const zh: Messages = {
@@ -1345,6 +1389,17 @@ const zh: Messages = {
   passwordUpdated: '密码已更新。',
   passwordTooShort: '密码至少需要 6 位。',
   passwordMismatch: '两次输入的密码不一致。',
+  themeGrayishBlack: '灰黑色',
+  themePureBlack: '纯黑色',
+  themeDarkEmerald: '深祖母绿',
+  themeSlateNavy: '午夜深蓝',
+  closeBtn: '关闭',
+  board3dAria: '3D 国际象棋棋盘',
+  board2dAria: '2D 国际象棋局面',
+  reviewFirstMove: '第一步',
+  reviewPrevMove: '上一步',
+  reviewNextMove: '下一步',
+  reviewLastMove: '最后一步',
 };
 
 const de: Messages = {
@@ -1609,6 +1664,17 @@ const de: Messages = {
   passwordUpdated: 'Dein Passwort wurde aktualisiert.',
   passwordTooShort: 'Das Passwort muss mindestens 6 Zeichen lang sein.',
   passwordMismatch: 'Die Passwörter stimmen nicht überein.',
+  themeGrayishBlack: 'Grauschwarz',
+  themePureBlack: 'Tiefschwarz',
+  themeDarkEmerald: 'Dunkelsmaragd',
+  themeSlateNavy: 'Nachtblau',
+  closeBtn: 'Schließen',
+  board3dAria: '3D-Schachbrett',
+  board2dAria: '2D-Schachstellung',
+  reviewFirstMove: 'Erster Zug',
+  reviewPrevMove: 'Vorheriger Zug',
+  reviewNextMove: 'Nächster Zug',
+  reviewLastMove: 'Letzter Zug',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

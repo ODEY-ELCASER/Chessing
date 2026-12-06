@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Chess, type Square } from 'chess.js';
+import { useI18n } from '../lib/i18n.tsx';
 import { createChessPieceMesh } from './three-pieces.ts';
 
 export type CameraPreset = 'white' | 'black' | 'free';
@@ -122,6 +123,7 @@ export function ChessBoard3D({
   onRightArrow,
   onWebGLError,
 }: ChessBoard3DProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onSquareClickRef = useRef(onSquareClick);
   onSquareClickRef.current = onSquareClick;
@@ -590,7 +592,7 @@ export function ChessBoard3D({
       ref={containerRef}
       onContextMenu={(e) => e.preventDefault()}
       className="h-[460px] w-full cursor-pointer overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1115] select-none sm:h-[560px]"
-      aria-label="3D Satranç Tahtası"
+      aria-label={t('board3dAria')}
     />
   );
 }
