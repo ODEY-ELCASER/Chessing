@@ -282,6 +282,17 @@ const tr = {
   friendsChatHeaderNote: 'Karşılıklı arkadaş sohbeti • Gerçek zamanlı',
   friendsChallengeBlitz: '3+2 Maç',
   friendsChallengeSent: '{username} oyuncusuna davet gönderildi!',
+  forgotPassword: 'Şifremi unuttum / Şifre belirle',
+  forgotPasswordNeedEmail: 'Önce yukarıya e-posta adresini yaz.',
+  resetEmailSent: 'Şifre belirleme bağlantısı e-postana gönderildi. Bağlantıya tıklayıp yeni şifreni belirle.',
+  setPasswordTitle: 'Şifre Belirle / Değiştir',
+  setPasswordHint: 'Google ile kayıt olduysan buradan şifre belirleyip e-posta + şifre ile de giriş yapabilirsin.',
+  newPasswordLabel: 'Yeni şifre (en az 6 karakter)',
+  confirmPasswordLabel: 'Yeni şifre (tekrar)',
+  setPasswordBtn: 'Şifreyi Kaydet',
+  passwordUpdated: 'Şifren güncellendi.',
+  passwordTooShort: 'Şifre en az 6 karakter olmalı.',
+  passwordMismatch: 'Şifreler eşleşmiyor.',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -537,6 +548,17 @@ const en: Messages = {
   friendsChatHeaderNote: 'Mutual friend chat • Real-time',
   friendsChallengeBlitz: '3+2 Match',
   friendsChallengeSent: 'Challenge sent to {username}!',
+  forgotPassword: 'Forgot password / Set a password',
+  forgotPasswordNeedEmail: 'Enter your email address above first.',
+  resetEmailSent: 'A password link was sent to your email. Click it to set your new password.',
+  setPasswordTitle: 'Set / Change Password',
+  setPasswordHint: 'If you signed up with Google, set a password here to also sign in with email + password.',
+  newPasswordLabel: 'New password (min 6 characters)',
+  confirmPasswordLabel: 'New password (repeat)',
+  setPasswordBtn: 'Save Password',
+  passwordUpdated: 'Your password has been updated.',
+  passwordTooShort: 'Password must be at least 6 characters.',
+  passwordMismatch: 'Passwords do not match.',
 };
 
 const ar: Messages = {
@@ -788,6 +810,17 @@ const ar: Messages = {
   friendsChatHeaderNote: 'دردشة الأصدقاء المتبادلين • فورية',
   friendsChallengeBlitz: 'تحدي 3+2',
   friendsChallengeSent: 'تم إرسال التحدي إلى {username}!',
+  forgotPassword: 'نسيت كلمة المرور / تعيين كلمة مرور',
+  forgotPasswordNeedEmail: 'أدخل بريدك الإلكتروني أعلاه أولاً.',
+  resetEmailSent: 'تم إرسال رابط كلمة المرور إلى بريدك. اضغط عليه لتعيين كلمة مرور جديدة.',
+  setPasswordTitle: 'تعيين / تغيير كلمة المرور',
+  setPasswordHint: 'إذا سجّلت عبر Google، عيّن كلمة مرور هنا لتسجيل الدخول أيضًا بالبريد وكلمة المرور.',
+  newPasswordLabel: 'كلمة مرور جديدة (6 أحرف على الأقل)',
+  confirmPasswordLabel: 'كلمة المرور الجديدة (تأكيد)',
+  setPasswordBtn: 'حفظ كلمة المرور',
+  passwordUpdated: 'تم تحديث كلمة المرور.',
+  passwordTooShort: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
+  passwordMismatch: 'كلمتا المرور غير متطابقتين.',
 };
 
 const ru: Messages = {
@@ -1040,6 +1073,17 @@ const ru: Messages = {
   friendsChatHeaderNote: 'Чат друзей • В реальном времени',
   friendsChallengeBlitz: 'Вызов 3+2',
   friendsChallengeSent: 'Вызов отправлен игроку {username}!',
+  forgotPassword: 'Забыли пароль / Задать пароль',
+  forgotPasswordNeedEmail: 'Сначала введите e-mail выше.',
+  resetEmailSent: 'Ссылка для пароля отправлена на вашу почту. Перейдите по ней, чтобы задать новый пароль.',
+  setPasswordTitle: 'Задать / сменить пароль',
+  setPasswordHint: 'Если вы зарегистрировались через Google, задайте пароль, чтобы входить также по e-mail и паролю.',
+  newPasswordLabel: 'Новый пароль (минимум 6 символов)',
+  confirmPasswordLabel: 'Новый пароль (повтор)',
+  setPasswordBtn: 'Сохранить пароль',
+  passwordUpdated: 'Пароль обновлён.',
+  passwordTooShort: 'Пароль должен содержать не менее 6 символов.',
+  passwordMismatch: 'Пароли не совпадают.',
 };
 
 const zh: Messages = {
@@ -1290,6 +1334,17 @@ const zh: Messages = {
   friendsChatHeaderNote: '互关好友私聊 • 实时消息',
   friendsChallengeBlitz: '3+2 挑战',
   friendsChallengeSent: '已向 {username} 发送挑战！',
+  forgotPassword: '忘记密码 / 设置密码',
+  forgotPasswordNeedEmail: '请先在上方输入邮箱。',
+  resetEmailSent: '密码链接已发送到你的邮箱，点击链接设置新密码。',
+  setPasswordTitle: '设置 / 修改密码',
+  setPasswordHint: '如果你是通过 Google 注册的，可在此设置密码，之后也能用邮箱和密码登录。',
+  newPasswordLabel: '新密码（至少 6 位）',
+  confirmPasswordLabel: '确认新密码',
+  setPasswordBtn: '保存密码',
+  passwordUpdated: '密码已更新。',
+  passwordTooShort: '密码至少需要 6 位。',
+  passwordMismatch: '两次输入的密码不一致。',
 };
 
 const de: Messages = {
@@ -1543,6 +1598,17 @@ const de: Messages = {
   friendsChatHeaderNote: 'Freunde-Chat • Echtzeit',
   friendsChallengeBlitz: '3+2 Match',
   friendsChallengeSent: 'Herausforderung an {username} gesendet!',
+  forgotPassword: 'Passwort vergessen / Passwort festlegen',
+  forgotPasswordNeedEmail: 'Gib oben zuerst deine E-Mail-Adresse ein.',
+  resetEmailSent: 'Ein Passwort-Link wurde an deine E-Mail gesendet. Klicke darauf, um ein neues Passwort festzulegen.',
+  setPasswordTitle: 'Passwort festlegen / ändern',
+  setPasswordHint: 'Wenn du dich mit Google registriert hast, lege hier ein Passwort fest, um dich auch per E-Mail + Passwort anzumelden.',
+  newPasswordLabel: 'Neues Passwort (mind. 6 Zeichen)',
+  confirmPasswordLabel: 'Neues Passwort (wiederholen)',
+  setPasswordBtn: 'Passwort speichern',
+  passwordUpdated: 'Dein Passwort wurde aktualisiert.',
+  passwordTooShort: 'Das Passwort muss mindestens 6 Zeichen lang sein.',
+  passwordMismatch: 'Die Passwörter stimmen nicht überein.',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

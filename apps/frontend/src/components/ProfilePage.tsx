@@ -28,6 +28,7 @@ import {
 } from '../lib/api.ts';
 import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
 import { supabase } from '../lib/supabase.ts';
+import { SetPasswordForm } from './SetPasswordForm.tsx';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
 
 async function resizeAvatarToJpeg(file: File): Promise<{ blob: Blob; dataUrl: string }> {
@@ -532,6 +533,10 @@ export function ProfilePage({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-4`}>
+              <SetPasswordForm />
             </div>
 
             {saveError && (

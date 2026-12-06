@@ -11,6 +11,7 @@ import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { LobbyPage } from './components/LobbyPage.tsx';
 import { PracticePage } from './components/PracticePage.tsx';
 import { ProfilePage } from './components/ProfilePage.tsx';
+import { SetPasswordForm } from './components/SetPasswordForm.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
 import { fetchFollows, fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
 import { LanguageSelector, useI18n } from './lib/i18n.tsx';
@@ -31,6 +32,7 @@ export function App() {
   const [socketReady, setSocketReady] = useState(false);
   const [profileUsername, setProfileUsername] = useState<string | null>(null);
   const [unreadDmCount, setUnreadDmCount] = useState(0);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [activeMatch, setActiveMatch] = useState<{ gameId: string; color: 'w' | 'b' } | null>(null);
 
   const pageRef = useRef<PageView>(page);
@@ -117,7 +119,8 @@ export function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
       void handleSession(session?.access_token, extractMeta(session?.user.user_metadata));
     });
 
@@ -198,6 +201,16 @@ export function App() {
 
   if (!accessToken || !profile) {
     return <AuthScreen initialError={oauthError} />;
+  }
+
+  if (passwordRecovery) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#050507] px-4">
+        <div className="w-full max-w-md rounded-2xl border border-[#1E2026] bg-[#0A0B0E] p-7">
+          <SetPasswordForm onDone={() => setTimeout(() => setPasswordRecovery(false), 1200)} />
+        </div>
+      </div>
+    );
   }
 
   return (

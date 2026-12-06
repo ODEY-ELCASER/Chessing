@@ -63,6 +63,31 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
     }
   }
 
+  async function handleForgotPassword() {
+    if (!supabase) {
+      setError(t('supabaseMissing'));
+      return;
+    }
+    if (!email.trim()) {
+      setError(t('forgotPasswordNeedEmail'));
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setInfo(null);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      });
+      if (resetError) throw resetError;
+      setInfo(t('resetEmailSent'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('authFailed'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleOAuth(provider: 'google' | 'github') {
     if (!supabase) {
       setError(t('supabaseMissing'));
@@ -208,6 +233,17 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           >
             {loading ? t('processing') : mode === 'login' ? t('loginTab') : t('createAccount')}
           </button>
+
+          {mode === 'login' && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleForgotPassword()}
+              className="w-full text-center text-xs font-medium text-[#4ADE80] hover:underline disabled:opacity-50"
+            >
+              {t('forgotPassword')}
+            </button>
+          )}
         </form>
 
         <div className="my-5 flex items-center gap-3 text-xs text-zinc-500">
