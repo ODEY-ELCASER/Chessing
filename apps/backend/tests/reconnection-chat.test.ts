@@ -42,6 +42,31 @@ describe('ChatFilter unit tests', () => {
       text: 'Artık gönderebilirim',
     });
   });
+
+  it('censors Turkish, obfuscated, and multilingual profanity without false positives', () => {
+    const filter = new ChatFilter({ maxMessagesPerWindow: 20 });
+
+    const safe = 'Veziri e5e götür, klasik açılışta eksik kalma, sık sık oyna! I am 455 elo, you got me.';
+    expect(filter.checkAndSanitize('u2', safe)).toEqual({ ok: true, text: safe });
+
+    const trSwear = filter.checkAndSanitize('u2', 'Siktir git piçler, götün ve amına koyim şerefsiz İbne');
+    expect(trSwear).toEqual({
+      ok: true,
+      text: '****** git ******, ***** ve *********** ******** ****',
+    });
+
+    const bypass = filter.checkAndSanitize('u2', 'a.m.k f u c k s!kt!r o-r-o-s-p-u siiiiktiiir');
+    expect(bypass).toEqual({
+      ok: true,
+      text: '***** ******* ****** *********** ***********',
+    });
+
+    const multi = filter.checkAndSanitize('u2', 'كسمك يا شرموطة иди нахуй сука Hurensohn 傻逼');
+    expect(multi).toEqual({
+      ok: true,
+      text: '**** يا ****** иди ***** **** ********* **',
+    });
+  });
 });
 
 describe('Reconnection, Spectator Mode, Chat & Live Games', () => {
