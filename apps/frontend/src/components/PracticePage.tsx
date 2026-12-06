@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { GameReviewDTO, GameReviewMoveDTO, PromotionPiece } from '@chessing/shared';
-import { ArrowLeft, Bot, Microscope, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowLeft, Bot, Lock, Microscope, Play, RotateCcw, Trophy } from 'lucide-react';
 import { pickBotMove, type BotDifficulty } from '../lib/bot-ai.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import { playChessSound, playSoundForSan } from '../lib/sound.ts';
@@ -24,6 +24,7 @@ export function PracticePage({
 }: PracticePageProps) {
   const { t } = useI18n();
   const [difficulty, setDifficulty] = useState<BotDifficulty>('medium');
+  const [matchStarted, setMatchStarted] = useState(false);
   const [fen, setFen] = useState(() => new Chess().fen());
   const [moves, setMoves] = useState<GameReviewMoveDTO[]>([]);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
@@ -46,6 +47,7 @@ export function PracticePage({
           : t('aiTurnBlack');
 
   useEffect(() => {
+    if (!matchStarted) return;
     const cur = new Chess(fen);
     if (cur.isGameOver() || cur.turn() !== 'b') return;
 
@@ -88,7 +90,7 @@ export function PracticePage({
     }, 320);
 
     return () => clearTimeout(t);
-  }, [fen, difficulty]);
+  }, [fen, difficulty, matchStarted]);
 
   function handlePlayerMove(move: { from: Square; to: Square; promotion?: PromotionPiece }) {
     const next = new Chess(fen);
@@ -128,6 +130,16 @@ export function PracticePage({
     }
   }
 
+  function handleStartMatch() {
+    setFen(new Chess().fen());
+    setMoves([]);
+    setLastMove(null);
+    setThinking(false);
+    setShowResultModal(false);
+    lastMoveAtRef.current = Date.now();
+    setMatchStarted(true);
+  }
+
   function handleReset() {
     setFen(new Chess().fen());
     setMoves([]);
@@ -135,6 +147,11 @@ export function PracticePage({
     setThinking(false);
     setShowResultModal(false);
     lastMoveAtRef.current = Date.now();
+  }
+
+  function handleReturnToSetup() {
+    handleReset();
+    setMatchStarted(false);
   }
 
   function handleOpenReview() {
@@ -176,6 +193,87 @@ export function PracticePage({
     });
   }
 
+  const difficultyLabel =
+    difficulty === 'easy'
+      ? t('diffEasy')
+      : difficulty === 'medium'
+        ? t('diffMedium')
+        : t('diffHard');
+
+  if (!matchStarted) {
+    const difficultyOptions: Array<{ id: BotDifficulty; label: string; desc: string }> = [
+      { id: 'easy', label: t('diffEasy'), desc: t('aiEasyDesc') },
+      { id: 'medium', label: t('diffMedium'), desc: t('aiMediumDesc') },
+      { id: 'hard', label: t('diffHard'), desc: t('aiHardDesc') },
+    ];
+
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-10">
+        <button
+          type="button"
+          onClick={onExit}
+          className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('backToLobby')}
+        </button>
+
+        <div className={`rounded-3xl border ${theme.borderClass} ${theme.surfaceClass} p-7 shadow-xl`}>
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#4ADE80]/15 text-[#4ADE80]">
+              <Bot className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-extrabold text-white">{t('aiSetupTitle')}</h1>
+              <p className="mt-0.5 text-xs text-zinc-400">{t('aiSetupSubtitle')}</p>
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-2.5" role="radiogroup" aria-label={t('difficultyLabel')}>
+            {difficultyOptions.map((opt) => {
+              const selected = difficulty === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setDifficulty(opt.id)}
+                  className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition ${
+                    selected
+                      ? 'border-[#4ADE80] bg-[#1B3B28]/60'
+                      : `${theme.borderClass} ${theme.elevatedClass} hover:border-zinc-500`
+                  }`}
+                >
+                  <div>
+                    <div className="text-sm font-bold text-white">{opt.label}</div>
+                    <div className="mt-0.5 text-xs text-zinc-400">{opt.desc}</div>
+                  </div>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      selected ? 'border-[#4ADE80]' : 'border-zinc-600'
+                    }`}
+                  >
+                    {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#4ADE80]" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleStartMatch}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4ADE80] py-3.5 text-sm font-extrabold text-[#05140A] transition hover:bg-[#86EFAC]"
+          >
+            <Play className="h-4 w-4 fill-current" />
+            {t('startAiMatchBtn')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-6 py-6 lg:grid-cols-[1.35fr_0.65fr]">
       <section className="space-y-3">
@@ -211,30 +309,17 @@ export function PracticePage({
           </div>
           <div className="mt-1 text-lg font-bold text-white">{statusText}</div>
 
-          <div className="mt-4 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            {t('difficultyLabel')}
-          </div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {(
-              [
-                ['easy', t('diffEasy')],
-                ['medium', t('diffMedium')],
-                ['hard', t('diffHard')],
-              ] as const
-            ).map(([lvl, label]) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setDifficulty(lvl)}
-                className={`rounded-xl py-2 text-xs font-bold transition ${
-                  difficulty === lvl
-                    ? 'bg-[#4ADE80] text-[#05140A]'
-                    : `${theme.elevatedClass} text-zinc-300`
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-zinc-800/90 bg-zinc-950/60 px-3.5 py-2.5">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                {t('difficultyLabel')}
+              </div>
+              <div className="text-sm font-bold text-white">{difficultyLabel}</div>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#4ADE80]/10 px-2.5 py-1 text-[11px] font-semibold text-[#4ADE80]">
+              <Lock className="h-3 w-3" />
+              {t('aiLevelLockedHint')}
+            </span>
           </div>
 
           <div className="mt-4 space-y-2">
@@ -245,6 +330,14 @@ export function PracticePage({
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {t('startNewPractice')}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReturnToSetup}
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} py-2.5 text-xs font-bold text-zinc-200 hover:border-zinc-500`}
+            >
+              {t('aiChangeLevelNewMatch')}
             </button>
 
             <button

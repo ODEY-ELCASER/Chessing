@@ -305,6 +305,14 @@ const tr = {
   reviewNextMove: 'Sonraki Hamle',
   reviewLastMove: 'Sona Git',
   usernameProfane: 'Kullanıcı adı küfür veya uygunsuz ifadeler içeremez.',
+  aiSetupTitle: 'Yapay Zeka Seviyesini Seç',
+  aiSetupSubtitle: 'Seviyeyi maç başlamadan önce seç. Maç sırasında seviye değiştirilemez.',
+  aiEasyDesc: 'Yeni başlayanlar için rahat tempo ve temel hamleler',
+  aiMediumDesc: 'Dengeli taş gelişimi ve taktik hesaplama',
+  aiHardDesc: 'Güçlü konumsal baskı ve mat avcısı',
+  startAiMatchBtn: 'Maça Başla',
+  aiChangeLevelNewMatch: 'Yeni Maç / Seviye Değiştir',
+  aiLevelLockedHint: 'Maç sırasında kilitli',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -583,6 +591,14 @@ const en: Messages = {
   reviewNextMove: 'Next Move',
   reviewLastMove: 'Last Move',
   usernameProfane: 'Username cannot contain profanity or inappropriate words.',
+  aiSetupTitle: 'Choose AI Difficulty',
+  aiSetupSubtitle: 'Select the difficulty before starting. It stays locked during the match.',
+  aiEasyDesc: 'Relaxed pace and basic tactics for beginners',
+  aiMediumDesc: 'Balanced development and tactical exchanges',
+  aiHardDesc: 'Strong positional pressure and sharp tactics',
+  startAiMatchBtn: 'Start Match',
+  aiChangeLevelNewMatch: 'New Match / Change Level',
+  aiLevelLockedHint: 'Locked during match',
 };
 
 const ar: Messages = {
@@ -857,6 +873,14 @@ const ar: Messages = {
   reviewNextMove: 'النقلة التالية',
   reviewLastMove: 'النقلة الأخيرة',
   usernameProfane: 'لا يمكن أن يحتوي اسم المستخدم على ألفاظ مسيئة.',
+  aiSetupTitle: 'اختر مستوى الذكاء الاصطناعي',
+  aiSetupSubtitle: 'اختر المستوى قبل بدء المباراة. لا يمكن تغييره أثناء اللعب.',
+  aiEasyDesc: 'وتيرة مريحة وتكتيكات أساسية للمبتدئين',
+  aiMediumDesc: 'تطوير متوازن وحساب تكتيكي جيد',
+  aiHardDesc: 'ضغط موضعي قوي وبحث دقيق عن الكش مات',
+  startAiMatchBtn: 'ابدأ المباراة',
+  aiChangeLevelNewMatch: 'مباراة جديدة / تغيير المستوى',
+  aiLevelLockedHint: 'مقفل أثناء المباراة',
 };
 
 const ru: Messages = {
@@ -1132,6 +1156,14 @@ const ru: Messages = {
   reviewNextMove: 'Следующий ход',
   reviewLastMove: 'Последний ход',
   usernameProfane: 'Имя пользователя не может содержать ненормативную лексику.',
+  aiSetupTitle: 'Выберите уровень ИИ',
+  aiSetupSubtitle: 'Выберите уровень до начала партии. Во время игры менять его нельзя.',
+  aiEasyDesc: 'Спокойная игра и базовая тактика для начинающих',
+  aiMediumDesc: 'Сбалансированное развитие и тактический расчёт',
+  aiHardDesc: 'Сильное позиционное давление и поиск мата',
+  startAiMatchBtn: 'Начать партию',
+  aiChangeLevelNewMatch: 'Новая партия / Сменить уровень',
+  aiLevelLockedHint: 'Заблокировано во время партии',
 };
 
 const zh: Messages = {
@@ -1405,6 +1437,14 @@ const zh: Messages = {
   reviewNextMove: '下一步',
   reviewLastMove: '最后一步',
   usernameProfane: '用户名不能包含脏话或不当词汇。',
+  aiSetupTitle: '选择 AI 难度',
+  aiSetupSubtitle: '开局前请选择难度，对局期间不可更改。',
+  aiEasyDesc: '适合初学者的轻松节奏与基础战术',
+  aiMediumDesc: '均衡出子与战术计算',
+  aiHardDesc: '强大的局面压制与精准猎杀',
+  startAiMatchBtn: '开始对局',
+  aiChangeLevelNewMatch: '新对局 / 更换难度',
+  aiLevelLockedHint: '对局期间已锁定',
 };
 
 const de: Messages = {
@@ -1681,6 +1721,14 @@ const de: Messages = {
   reviewNextMove: 'Nächster Zug',
   reviewLastMove: 'Letzter Zug',
   usernameProfane: 'Der Benutzername darf keine Beleidigungen oder Kraftausdrücke enthalten.',
+  aiSetupTitle: 'KI-Schwierigkeit wählen',
+  aiSetupSubtitle: 'Wähle die Stufe vor Spielbeginn. Während der Partie bleibt sie gesperrt.',
+  aiEasyDesc: 'Entspanntes Tempo und Basistaktiken für Einsteiger',
+  aiMediumDesc: 'Ausgewogene Entwicklung und taktische Abtausche',
+  aiHardDesc: 'Starker Positionsdruck und präzise Taktiken',
+  startAiMatchBtn: 'Partie starten',
+  aiChangeLevelNewMatch: 'Neue Partie / Stufe ändern',
+  aiLevelLockedHint: 'Während der Partie gesperrt',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {
