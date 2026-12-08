@@ -32,6 +32,8 @@ interface LobbyPageProps {
   token: string;
   socket: TypedClientSocket | null;
   theme: ThemePalette;
+  searchingTc: TimeControlId | null;
+  onSearchingChange: (tc: TimeControlId | null) => void;
   onSelectTheme: (id: ThemeId) => void;
   onOpenProfile: (username: string) => void;
   onGameReady: (gameId: string, color: 'w' | 'b') => void;
@@ -43,6 +45,8 @@ export function LobbyPage({
   token,
   socket,
   theme,
+  searchingTc,
+  onSearchingChange,
   onSelectTheme,
   onOpenProfile,
   onGameReady,
@@ -51,7 +55,10 @@ export function LobbyPage({
   const { t } = useI18n();
   const [selectedTc, setSelectedTc] = useState<TimeControlId>('3+0');
   const [friendMatchRated, setFriendMatchRated] = useState(true);
-  const [searching, setSearching] = useState(false);
+  const [joiningQueue, setJoiningQueue] = useState(false);
+  const [searchStartedAt, setSearchStartedAt] = useState<number | null>(null);
+  const [waitSec, setWaitSec] = useState(0);
+  const searching = searchingTc !== null;
   const [invite, setInvite] = useState<InviteRoomDTO | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
@@ -104,18 +111,43 @@ export function LobbyPage({
     };
   }, [socket]);
 
+  useEffect(() => {
+    if (!searching) {
+      setSearchStartedAt(null);
+      setWaitSec(0);
+      return;
+    }
+    const start = searchStartedAt ?? Date.now();
+    if (!searchStartedAt) setSearchStartedAt(start);
+    const timer = setInterval(() => {
+      setWaitSec(Math.floor((Date.now() - start) / 1000));
+    }, 500);
+    return () => clearInterval(timer);
+  }, [searching, searchStartedAt]);
+
   function handleToggleSearch() {
-    if (!socket) {
+    if (!socket || !socket.connected) {
       setStatusMsg(t('wsNotReady'));
       return;
     }
+    if (joiningQueue) return;
     setStatusMsg(null);
     if (searching) {
-      socket.emit('queue:leave', () => setSearching(false));
+      socket.emit('queue:leave', () => {
+        onSearchingChange(null);
+      });
     } else {
+      setJoiningQueue(true);
+      const ackTimeout = setTimeout(() => {
+        setJoiningQueue(false);
+        setStatusMsg(t('wsNotReady'));
+      }, 8000);
       socket.emit('queue:join', { timeControl: selectedTc }, (ack) => {
+        clearTimeout(ackTimeout);
+        setJoiningQueue(false);
         if (ack.ok) {
-          setSearching(true);
+          setSearchStartedAt(Date.now());
+          onSearchingChange(selectedTc);
         } else {
           setStatusMsg(ack.message);
         }
@@ -256,12 +288,13 @@ export function LobbyPage({
         <div className="mt-8 space-y-3">
           <button
             type="button"
+            disabled={joiningQueue}
             onClick={handleToggleSearch}
-            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#4ADE80] px-6 py-4 text-base font-extrabold text-[#05140A] transition hover:bg-[#86EFAC]"
+            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#4ADE80] px-6 py-4 text-base font-extrabold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-60"
           >
             <Swords className="h-5 w-5" />
             {searching
-              ? t('searchingMatch', { tc: selectedTc })
+              ? t('searchingMatch', { tc: searchingTc ?? selectedTc })
               : t('searchMatch', { tc: selectedTc })}
           </button>
 
@@ -582,6 +615,66 @@ export function LobbyPage({
           </div>
         </div>
       </aside>
+
+      {/* Matchmaking Waiting Screen Modal */}
+      {searching && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('matchmakingWaitTitle')}
+        >
+          <div
+            className={`w-full max-w-md rounded-3xl border border-[#4ADE80]/40 ${theme.surfaceClass} p-8 text-center shadow-2xl`}
+          >
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#4ADE80]/40 bg-[#4ADE80]/10">
+              <Swords className="h-8 w-8 animate-pulse text-[#4ADE80]" />
+            </div>
+            <h2 className="text-xl font-extrabold text-white">{t('matchmakingWaitTitle')}</h2>
+            <p className="mt-1.5 text-xs text-zinc-400">{t('matchmakingWaitSubtitle')}</p>
+
+            <div className="mt-6 grid grid-cols-3 gap-2.5">
+              <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-3`}>
+                <div className="text-[10px] font-bold uppercase text-zinc-400">TC</div>
+                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-[#4ADE80]">
+                  {searchingTc}
+                </div>
+              </div>
+              <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-3`}>
+                <div className="text-[10px] font-bold uppercase text-zinc-400">{t('durationLabel')}</div>
+                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-white">
+                  {String(Math.floor(waitSec / 60)).padStart(2, '0')}:
+                  {String(waitSec % 60).padStart(2, '0')}
+                </div>
+              </div>
+              <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-3`}>
+                <div className="text-[10px] font-bold uppercase text-zinc-400">
+                  {t('matchmakingEloRange')}
+                </div>
+                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-zinc-200">
+                  {waitSec < 5
+                    ? '±50'
+                    : waitSec < 15
+                      ? '±100'
+                      : waitSec < 30
+                        ? '±200'
+                        : waitSec < 60
+                          ? '±400'
+                          : t('matchmakingUnlimited')}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleSearch}
+              className="mt-6 w-full rounded-2xl border border-red-500/40 bg-red-500/15 py-3 text-sm font-bold text-red-300 transition hover:bg-red-500/25"
+            >
+              {t('matchmakingCancelBtn')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

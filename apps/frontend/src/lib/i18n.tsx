@@ -317,6 +317,11 @@ const tr = {
   ratedMatch: "ELO'lu",
   unratedMatch: "ELO'suz",
   friendMatchTypeLabel: 'Arkadaş Maçı:',
+  matchmakingWaitTitle: 'Rakip Aranıyor...',
+  matchmakingWaitSubtitle: 'Aynı süre kontrolünde uygun ELO aralığındaki oyuncu bekleniyor.',
+  matchmakingEloRange: 'ELO Aralığı',
+  matchmakingUnlimited: 'Sınırsız',
+  matchmakingCancelBtn: 'Aramayı İptal Et',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -607,6 +612,11 @@ const en: Messages = {
   ratedMatch: 'Rated (ELO)',
   unratedMatch: 'Unrated',
   friendMatchTypeLabel: 'Friend Match:',
+  matchmakingWaitTitle: 'Searching for Opponent...',
+  matchmakingWaitSubtitle: 'Waiting for a player in the same time control and ELO range.',
+  matchmakingEloRange: 'ELO Range',
+  matchmakingUnlimited: 'Unlimited',
+  matchmakingCancelBtn: 'Cancel Search',
 };
 
 const ar: Messages = {
@@ -893,6 +903,11 @@ const ar: Messages = {
   ratedMatch: 'مصنّفة (ELO)',
   unratedMatch: 'ودّية (بدون ELO)',
   friendMatchTypeLabel: 'مباراة صديق:',
+  matchmakingWaitTitle: 'جارٍ البحث عن خصم...',
+  matchmakingWaitSubtitle: 'بانتظار لاعب بنفس نظام الوقت ونطاق التقييم.',
+  matchmakingEloRange: 'نطاق ELO',
+  matchmakingUnlimited: 'غير محدود',
+  matchmakingCancelBtn: 'إلغاء البحث',
 };
 
 const ru: Messages = {
@@ -1180,6 +1195,11 @@ const ru: Messages = {
   ratedMatch: 'На рейтинг (ELO)',
   unratedMatch: 'Без рейтинга',
   friendMatchTypeLabel: 'Игра с другом:',
+  matchmakingWaitTitle: 'Поиск соперника...',
+  matchmakingWaitSubtitle: 'Ожидание игрока с тем же контролем времени и рейтингом.',
+  matchmakingEloRange: 'Диапазон ELO',
+  matchmakingUnlimited: 'Без ограничений',
+  matchmakingCancelBtn: 'Отменить поиск',
 };
 
 const zh: Messages = {
@@ -1465,6 +1485,11 @@ const zh: Messages = {
   ratedMatch: '计分 (ELO)',
   unratedMatch: '不计分',
   friendMatchTypeLabel: '好友对局：',
+  matchmakingWaitTitle: '正在匹配对手...',
+  matchmakingWaitSubtitle: '正在等待相同用时和相近 ELO 分段的玩家。',
+  matchmakingEloRange: 'ELO 范围',
+  matchmakingUnlimited: '无限制',
+  matchmakingCancelBtn: '取消匹配',
 };
 
 const de: Messages = {
@@ -1753,6 +1778,11 @@ const de: Messages = {
   ratedMatch: 'Gewertet (ELO)',
   unratedMatch: 'Ungewertet',
   friendMatchTypeLabel: 'Freundschaftsspiel:',
+  matchmakingWaitTitle: 'Suche nach Gegner...',
+  matchmakingWaitSubtitle: 'Warte auf einen Spieler mit derselben Bedenkzeit und ELO-Spanne.',
+  matchmakingEloRange: 'ELO-Bereich',
+  matchmakingUnlimited: 'Unbegrenzt',
+  matchmakingCancelBtn: 'Suche abbrechen',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

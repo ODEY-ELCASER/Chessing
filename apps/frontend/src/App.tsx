@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GameReviewDTO, HealthResponse, ThemeId, UserProfileDTO } from '@chessing/shared';
+import type {
+  GameReviewDTO,
+  HealthResponse,
+  ThemeId,
+  TimeControlId,
+  UserProfileDTO,
+} from '@chessing/shared';
 import { LogOut, Radio, Wifi, WifiOff } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { CrossedPawnsLogo } from './components/CrossedPawnsLogo.tsx';
@@ -32,6 +38,7 @@ export function App() {
   const [socketReady, setSocketReady] = useState(false);
   const [profileUsername, setProfileUsername] = useState<string | null>(null);
   const [unreadDmCount, setUnreadDmCount] = useState(0);
+  const [searchingTc, setSearchingTc] = useState<TimeControlId | null>(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [activeMatch, setActiveMatch] = useState<{ gameId: string; color: 'w' | 'b' } | null>(null);
 
@@ -148,9 +155,13 @@ export function App() {
     const s = connectSocket(accessToken);
     setSocket(s);
     s.on('session:ready', () => setSocketReady(true));
-    s.on('disconnect', () => setSocketReady(false));
+    s.on('disconnect', () => {
+      setSocketReady(false);
+      setSearchingTc(null);
+    });
     s.on('connect_error', () => setSocketReady(false));
     s.on('queue:matched', ({ gameId, color }) => {
+      setSearchingTc(null);
       setActiveMatch({ gameId, color });
     });
     s.on('dm:received', (msg) => {
@@ -352,9 +363,14 @@ export function App() {
               token={accessToken}
               socket={socket}
               theme={theme}
+              searchingTc={searchingTc}
+              onSearchingChange={setSearchingTc}
               onSelectTheme={handleSelectTheme}
               onOpenProfile={openProfile}
-              onGameReady={(gameId, color) => setActiveMatch({ gameId, color })}
+              onGameReady={(gameId, color) => {
+                setSearchingTc(null);
+                setActiveMatch({ gameId, color });
+              }}
               onOpenPractice={() => setPage('practice')}
             />
           )}

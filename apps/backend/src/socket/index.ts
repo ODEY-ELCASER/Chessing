@@ -139,6 +139,10 @@ export function attachSocketServer(
     new MatchmakingService({
       gameManager,
       onMatched: ({ gameId, white, black }) => {
+        logger.info(
+          { gameId, white: white.username, black: black.username },
+          'Matchmaking paired players',
+        );
         io.to(userRoom(white.userId)).emit('queue:matched', { gameId, color: 'w' });
         io.to(userRoom(black.userId)).emit('queue:matched', { gameId, color: 'b' });
       },
@@ -224,6 +228,10 @@ export function attachSocketServer(
           rating,
           timeControl: tc.id as TimeControlId,
         });
+        logger.info(
+          { userId, username, timeControl: tc.id, queueSize: matchmaking.getQueueSize(tc.id as TimeControlId) },
+          'Player joined matchmaking queue',
+        );
         ack?.({ ok: true });
       } catch (err) {
         logger.error({ err, userId }, 'Failed to join matchmaking queue');
@@ -398,11 +406,11 @@ export function attachSocketServer(
     });
 
     socket.on('disconnect', (reason) => {
-      void matchmaking.leaveQueue(userId);
       const hasOtherTabs = Array.from(io.sockets.sockets.values()).some(
         (s) => s.id !== socket.id && s.data.userId === userId,
       );
       if (!hasOtherTabs) {
+        void matchmaking.leaveQueue(userId);
         const disconnects = gameManager.handleUserDisconnected(userId);
         for (const d of disconnects) {
           io.to(gameRoom(d.gameId)).emit('game:opponentDisconnected', d);
