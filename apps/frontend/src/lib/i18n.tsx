@@ -280,7 +280,7 @@ const tr = {
   friendsChatSend: 'Gönder',
   friendsChatEmpty: 'Henüz mesaj yok. İlk mesajı sen gönder!',
   friendsChatHeaderNote: 'Karşılıklı arkadaş sohbeti • Gerçek zamanlı',
-  friendsChallengeBlitz: '3+2 Maç',
+  friendsChallengeBlitz: '3+0 Maç',
   friendsChallengeSent: '{username} oyuncusuna davet gönderildi!',
   forgotPassword: 'Şifremi unuttum / Şifre belirle',
   forgotPasswordNeedEmail: 'Önce yukarıya e-posta adresini yaz.',
@@ -314,6 +314,9 @@ const tr = {
   aiChangeLevelNewMatch: 'Yeni Maç / Seviye Değiştir',
   aiLevelLockedHint: 'Maç sırasında kilitli',
   stockfishOfflineWarning: 'Stockfish 18 yüklenemedi; geçici tahmini değerler gösteriliyor.',
+  ratedMatch: "ELO'lu",
+  unratedMatch: "ELO'suz",
+  friendMatchTypeLabel: 'Arkadaş Maçı:',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -567,7 +570,7 @@ const en: Messages = {
   friendsChatSend: 'Send',
   friendsChatEmpty: 'No messages yet. Say hello!',
   friendsChatHeaderNote: 'Mutual friend chat • Real-time',
-  friendsChallengeBlitz: '3+2 Match',
+  friendsChallengeBlitz: '3+0 Match',
   friendsChallengeSent: 'Challenge sent to {username}!',
   forgotPassword: 'Forgot password / Set a password',
   forgotPasswordNeedEmail: 'Enter your email address above first.',
@@ -601,6 +604,9 @@ const en: Messages = {
   aiChangeLevelNewMatch: 'New Match / Change Level',
   aiLevelLockedHint: 'Locked during match',
   stockfishOfflineWarning: 'Stockfish 18 could not be loaded; showing offline estimates.',
+  ratedMatch: 'Rated (ELO)',
+  unratedMatch: 'Unrated',
+  friendMatchTypeLabel: 'Friend Match:',
 };
 
 const ar: Messages = {
@@ -850,7 +856,7 @@ const ar: Messages = {
   friendsChatSend: 'إرسال',
   friendsChatEmpty: 'لا توجد رسائل بعد. ابدأ التحية!',
   friendsChatHeaderNote: 'دردشة الأصدقاء المتبادلين • فورية',
-  friendsChallengeBlitz: 'تحدي 3+2',
+  friendsChallengeBlitz: 'تحدي 3+0',
   friendsChallengeSent: 'تم إرسال التحدي إلى {username}!',
   forgotPassword: 'نسيت كلمة المرور / تعيين كلمة مرور',
   forgotPasswordNeedEmail: 'أدخل بريدك الإلكتروني أعلاه أولاً.',
@@ -884,6 +890,9 @@ const ar: Messages = {
   aiChangeLevelNewMatch: 'مباراة جديدة / تغيير المستوى',
   aiLevelLockedHint: 'مقفل أثناء المباراة',
   stockfishOfflineWarning: 'تعذر تحميل Stockfish 18؛ يتم عرض تقديرات دون اتصال.',
+  ratedMatch: 'مصنّفة (ELO)',
+  unratedMatch: 'ودّية (بدون ELO)',
+  friendMatchTypeLabel: 'مباراة صديق:',
 };
 
 const ru: Messages = {
@@ -1134,7 +1143,7 @@ const ru: Messages = {
   friendsChatSend: 'Отправить',
   friendsChatEmpty: 'Сообщений пока нет. Напишите первым!',
   friendsChatHeaderNote: 'Чат друзей • В реальном времени',
-  friendsChallengeBlitz: 'Вызов 3+2',
+  friendsChallengeBlitz: 'Вызов 3+0',
   friendsChallengeSent: 'Вызов отправлен игроку {username}!',
   forgotPassword: 'Забыли пароль / Задать пароль',
   forgotPasswordNeedEmail: 'Сначала введите e-mail выше.',
@@ -1168,6 +1177,9 @@ const ru: Messages = {
   aiChangeLevelNewMatch: 'Новая партия / Сменить уровень',
   aiLevelLockedHint: 'Заблокировано во время партии',
   stockfishOfflineWarning: 'Не удалось загрузить Stockfish 18; показана офлайн-оценка.',
+  ratedMatch: 'На рейтинг (ELO)',
+  unratedMatch: 'Без рейтинга',
+  friendMatchTypeLabel: 'Игра с другом:',
 };
 
 const zh: Messages = {
@@ -1416,7 +1428,7 @@ const zh: Messages = {
   friendsChatSend: '发送',
   friendsChatEmpty: '还没有消息，先打个招呼吧！',
   friendsChatHeaderNote: '互关好友私聊 • 实时消息',
-  friendsChallengeBlitz: '3+2 挑战',
+  friendsChallengeBlitz: '3+0 挑战',
   friendsChallengeSent: '已向 {username} 发送挑战！',
   forgotPassword: '忘记密码 / 设置密码',
   forgotPasswordNeedEmail: '请先在上方输入邮箱。',
@@ -1450,6 +1462,9 @@ const zh: Messages = {
   aiChangeLevelNewMatch: '新对局 / 更换难度',
   aiLevelLockedHint: '对局期间已锁定',
   stockfishOfflineWarning: '无法加载 Stockfish 18，当前显示离线估算值。',
+  ratedMatch: '计分 (ELO)',
+  unratedMatch: '不计分',
+  friendMatchTypeLabel: '好友对局：',
 };
 
 const de: Messages = {
@@ -1701,7 +1716,7 @@ const de: Messages = {
   friendsChatSend: 'Senden',
   friendsChatEmpty: 'Noch keine Nachrichten. Schreib zuerst!',
   friendsChatHeaderNote: 'Freunde-Chat • Echtzeit',
-  friendsChallengeBlitz: '3+2 Match',
+  friendsChallengeBlitz: '3+0 Match',
   friendsChallengeSent: 'Herausforderung an {username} gesendet!',
   forgotPassword: 'Passwort vergessen / Passwort festlegen',
   forgotPasswordNeedEmail: 'Gib oben zuerst deine E-Mail-Adresse ein.',
@@ -1735,6 +1750,9 @@ const de: Messages = {
   aiChangeLevelNewMatch: 'Neue Partie / Stufe ändern',
   aiLevelLockedHint: 'Während der Partie gesperrt',
   stockfishOfflineWarning: 'Stockfish 18 konnte nicht geladen werden; zeige Offline-Schätzung.',
+  ratedMatch: 'Gewertet (ELO)',
+  unratedMatch: 'Ungewertet',
+  friendMatchTypeLabel: 'Freundschaftsspiel:',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

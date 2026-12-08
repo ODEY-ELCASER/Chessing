@@ -161,36 +161,34 @@ export function GameRoomPage({
     };
   }, [socket, gameId]);
 
-  if (!game) {
-    return (
-      <div className="mx-auto max-w-4xl px-6 py-12 text-center">
-        <p className="text-sm text-zinc-300">{errorMsg ?? t('connectingRoom')}</p>
-        <button
-          type="button"
-          onClick={onExit}
-          className="mt-4 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A]"
-        >
-          {t('backToLobby')}
-        </button>
-      </div>
-    );
-  }
-
-  const myColor: 'w' | 'b' | null =
-    game.white.userId === profile.id ? 'w' : game.black.userId === profile.id ? 'b' : null;
+  const myColor: 'w' | 'b' | null = game
+    ? game.white.userId === profile.id
+      ? 'w'
+      : game.black.userId === profile.id
+        ? 'b'
+        : null
+    : null;
   const isSpectator = myColor === null;
-  const elapsedSinceSync = game.status === 'ACTIVE' && !ended ? Math.max(0, nowMs - lastSyncAt) : 0;
-  const whiteClock =
-    game.turn === 'w' ? Math.max(0, game.whiteRemainingMs - elapsedSinceSync) : game.whiteRemainingMs;
-  const blackClock =
-    game.turn === 'b' ? Math.max(0, game.blackRemainingMs - elapsedSinceSync) : game.blackRemainingMs;
+  const elapsedSinceSync =
+    game && game.status === 'ACTIVE' && !ended ? Math.max(0, nowMs - lastSyncAt) : 0;
+  const whiteClock = game
+    ? game.turn === 'w'
+      ? Math.max(0, game.whiteRemainingMs - elapsedSinceSync)
+      : game.whiteRemainingMs
+    : 0;
+  const blackClock = game
+    ? game.turn === 'b'
+      ? Math.max(0, game.blackRemainingMs - elapsedSinceSync)
+      : game.blackRemainingMs
+    : 0;
 
   const myRemainingClock = myColor === 'w' ? whiteClock : myColor === 'b' ? blackClock : null;
   const isMyLowTime =
+    Boolean(game) &&
     !isSpectator &&
-    game.status === 'ACTIVE' &&
+    game?.status === 'ACTIVE' &&
     !ended &&
-    game.turn === myColor &&
+    game?.turn === myColor &&
     myRemainingClock !== null &&
     myRemainingClock > 0 &&
     myRemainingClock < 10_000;
@@ -206,6 +204,21 @@ export function GameRoomPage({
       playChessSound('lowTime');
     }
   }, [isMyLowTime, myRemainingClock]);
+
+  if (!game) {
+    return (
+      <div className="mx-auto max-w-4xl px-6 py-12 text-center">
+        <p className="text-sm text-zinc-300">{errorMsg ?? t('connectingRoom')}</p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="mt-4 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A]"
+        >
+          {t('backToLobby')}
+        </button>
+      </div>
+    );
+  }
 
   const reconnectRemainingSec = disconnectDeadline
     ? Math.max(0, Math.ceil((disconnectDeadline - nowMs) / 1000))

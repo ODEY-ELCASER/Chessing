@@ -50,6 +50,7 @@ export function LobbyPage({
 }: LobbyPageProps) {
   const { t } = useI18n();
   const [selectedTc, setSelectedTc] = useState<TimeControlId>('3+0');
+  const [friendMatchRated, setFriendMatchRated] = useState(true);
   const [searching, setSearching] = useState(false);
   const [invite, setInvite] = useState<InviteRoomDTO | null>(null);
   const [joinCode, setJoinCode] = useState('');
@@ -125,7 +126,10 @@ export function LobbyPage({
   async function handleCreateInvite() {
     setStatusMsg(null);
     try {
-      const created = await createInvite(token, { timeControl: selectedTc, isRated: false });
+      const created = await createInvite(token, {
+        timeControl: selectedTc,
+        isRated: friendMatchRated,
+      });
       setInvite(created);
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : t('inviteCreateFailed'));
@@ -166,7 +170,11 @@ export function LobbyPage({
   async function handleSendChallenge(targetUsername: string) {
     setStatusMsg(null);
     try {
-      await createChallenge(token, { targetUsername, timeControl: selectedTc, isRated: true });
+      await createChallenge(token, {
+        targetUsername,
+        timeControl: selectedTc,
+        isRated: friendMatchRated,
+      });
       setStatusMsg(t('challengeSent', { username: targetUsername, tc: selectedTc }));
       await refreshSocial();
     } catch (err) {
@@ -282,7 +290,10 @@ export function LobbyPage({
                   <div>
                     <div className="text-sm font-bold text-white">{c.from.username}</div>
                     <div className="text-xs text-zinc-400">
-                      {c.timeControl} • {c.from.rating} ELO
+                      {c.timeControl} • {c.from.rating} ELO •{' '}
+                      <span className={c.isRated ? 'text-[#4ADE80]' : 'text-zinc-300'}>
+                        {c.isRated ? t('ratedMatch') : t('unratedMatch')}
+                      </span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -316,6 +327,36 @@ export function LobbyPage({
           <p className="mt-1 text-xs text-zinc-400">
             {t('privateInviteDesc')}
           </p>
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-zinc-400">
+              {t('friendMatchTypeLabel')}
+            </span>
+            <div className={`inline-flex rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-0.5`}>
+              <button
+                type="button"
+                onClick={() => setFriendMatchRated(true)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  friendMatchRated
+                    ? 'bg-[#4ADE80] text-[#05140A]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {t('ratedMatch')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFriendMatchRated(false)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  !friendMatchRated
+                    ? 'bg-[#4ADE80] text-[#05140A]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {t('unratedMatch')}
+              </button>
+            </div>
+          </div>
 
           <button
             type="button"

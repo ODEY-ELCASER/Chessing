@@ -62,6 +62,7 @@ export function FriendsPage({
     Array<{ id: string; username: string; avatarUrl: string | null }>
   >([]);
   const [searching, setSearching] = useState(false);
+  const [friendMatchRated, setFriendMatchRated] = useState(true);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const selectedUsernameRef = useRef<string | null>(null);
@@ -211,8 +212,8 @@ export function FriendsPage({
     try {
       await createChallenge(token, {
         targetUsername: username,
-        timeControl: 'BLITZ_3_2',
-        isRated: true,
+        timeControl: '3+0',
+        isRated: friendMatchRated,
       });
       setActionNotice(t('friendsChallengeSent', { username }));
       setTimeout(() => setActionNotice(null), 3500);
@@ -284,11 +285,42 @@ export function FriendsPage({
           </h1>
           <p className="mt-1 text-sm text-zinc-400">{t('friendsSubtitle')}</p>
         </div>
-        {actionNotice && (
-          <div className="rounded-xl border border-[#4ADE80]/40 bg-[#4ADE80]/10 px-4 py-2 text-xs font-semibold text-[#86EFAC]">
-            {actionNotice}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-zinc-400">
+              {t('friendMatchTypeLabel')}
+            </span>
+            <div className={`inline-flex rounded-xl border ${theme.borderClass} ${theme.surfaceClass} p-0.5`}>
+              <button
+                type="button"
+                onClick={() => setFriendMatchRated(true)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  friendMatchRated
+                    ? 'bg-[#4ADE80] text-[#05140A]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {t('ratedMatch')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFriendMatchRated(false)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  !friendMatchRated
+                    ? 'bg-[#4ADE80] text-[#05140A]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {t('unratedMatch')}
+              </button>
+            </div>
           </div>
-        )}
+          {actionNotice && (
+            <div className="rounded-xl border border-[#4ADE80]/40 bg-[#4ADE80]/10 px-4 py-2 text-xs font-semibold text-[#86EFAC]">
+              {actionNotice}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
