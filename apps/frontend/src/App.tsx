@@ -6,7 +6,7 @@ import type {
   TimeControlId,
   UserProfileDTO,
 } from '@chessing/shared';
-import { LogOut, Radio, Wifi, WifiOff } from 'lucide-react';
+import { Home, LogOut, Radio, Swords, Trophy, User, Users, Wifi, WifiOff } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { CrossedPawnsLogo } from './components/CrossedPawnsLogo.tsx';
 import { FriendsPage } from './components/FriendsPage.tsx';
@@ -236,19 +236,23 @@ export function App() {
   }
 
   return (
-    <div className={`min-h-screen ${theme.bgClass} text-zinc-100 transition-colors duration-200`}>
-      <header className={`border-b ${theme.borderClass} ${theme.surfaceClass}/95 backdrop-blur`}>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+    <div className={`min-h-screen pb-16 md:pb-0 ${theme.bgClass} text-slate-100 transition-colors duration-200`}>
+      <header className={`sticky top-0 z-30 border-b ${theme.borderClass} ${theme.surfaceClass}/95 backdrop-blur`}>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
-            onClick={() => setPage('home')}
+            onClick={() => {
+              setReviewTarget(null);
+              setActiveMatch(null);
+              setPage('home');
+            }}
             className="flex items-center gap-2.5"
           >
             <CrossedPawnsLogo size={36} glow />
             <span className="font-signature text-3xl text-white">Chessing</span>
           </button>
 
-          <nav className="flex items-center gap-5 text-sm font-semibold">
+          <nav className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
             {(
               [
                 ['home', t('navHome')],
@@ -267,13 +271,15 @@ export function App() {
                   setActiveMatch(null);
                   setPage(id);
                 }}
-                className={`inline-flex items-center gap-1.5 transition ${
-                  page === id ? 'text-[#4ADE80]' : 'text-zinc-400 hover:text-white'
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition ${
+                  page === id
+                    ? 'bg-[#10b981]/15 text-[#10b981]'
+                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
                 }`}
               >
                 <span>{label}</span>
                 {id === 'friends' && unreadDmCount > 0 && (
-                  <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#4ADE80] px-1 text-[10px] font-extrabold text-[#05140A]">
+                  <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#10b981] px-1 text-[10px] font-extrabold text-[#05140A]">
                     {unreadDmCount}
                   </span>
                 )}
@@ -356,6 +362,7 @@ export function App() {
               token={accessToken}
               theme={theme}
               onGoToLobby={() => setPage('lobby')}
+              onGoToPractice={() => setPage('practice')}
               onReviewGame={(gameId) => setReviewTarget({ gameId })}
             />
           )}
@@ -415,6 +422,46 @@ export function App() {
           )}
         </>
       )}
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        className={`fixed right-0 bottom-0 left-0 z-30 grid grid-cols-5 border-t ${theme.borderClass} ${theme.surfaceClass}/95 backdrop-blur md:hidden`}
+      >
+        {(
+          [
+            ['home', t('navHome'), Home],
+            ['lobby', t('navLobby'), Swords],
+            ['friends', t('navFriends'), Users],
+            ['leaderboard', t('navLeaderboard'), Trophy],
+            ['profile', t('navProfile'), User],
+          ] as const
+        ).map(([id, label, Icon]) => {
+          const active = page === id && !activeMatch && !reviewTarget;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                if (id === 'profile') setProfileUsername(profile.username);
+                setReviewTarget(null);
+                setActiveMatch(null);
+                setPage(id);
+              }}
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition ${
+                active ? 'text-[#10b981]' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span className="max-w-[64px] truncate">{label}</span>
+              {id === 'friends' && unreadDmCount > 0 && (
+                <span className="absolute top-1.5 right-3 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-[#10b981] px-1 text-[9px] font-extrabold text-[#05140A]">
+                  {unreadDmCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

@@ -22,11 +22,11 @@ export function SplashScreen({ onDone }: SplashScreenProps) {
   }, [onDone]);
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#121417] px-6 text-white select-none">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#0f172a] px-6 text-white select-none">
       {/* Ambient radial glow */}
       <div
         className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-20 blur-[110px]"
-        style={{ background: '#4ADE80' }}
+        style={{ background: '#10b981' }}
       />
 
       {/* Glowing white + black crossed pawns behind signature wordmark */}
@@ -43,13 +43,13 @@ export function SplashScreen({ onDone }: SplashScreenProps) {
       </div>
 
       {/* Loading progress bar */}
-      <div className="mt-10 w-72 overflow-hidden rounded-full bg-[#23272F]">
+      <div className="mt-10 w-72 overflow-hidden rounded-full bg-slate-800">
         <div
-          className="h-1.5 rounded-full bg-[#4ADE80] transition-all duration-500 ease-out"
+          className="h-1.5 rounded-full bg-[#10b981] transition-all duration-500 ease-out"
           style={{ width: `${progress}%` }}
         />
       </div>
-      <p className="mt-3 text-xs tracking-wide text-zinc-400">
+      <p className="mt-3 text-xs tracking-wide text-slate-400">
         {t('splashLoading')}
       </p>
     </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LeaderboardCategory, LeaderboardEntryDTO } from '@chessing/shared';
-import { Trophy } from 'lucide-react';
+import { Crown, Medal, Trophy } from 'lucide-react';
 import { fetchLeaderboard } from '../lib/api.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import type { ThemePalette } from '../lib/theme.ts';
@@ -44,7 +44,7 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
     <div className="mx-auto max-w-5xl px-6 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Trophy className="h-7 w-7 text-[#4ADE80]" />
+          <Trophy className="h-7 w-7 text-[#10b981]" />
           <h1 className="text-2xl font-bold text-white sm:text-3xl">{t('leaderboardTitle')}</h1>
         </div>
 
@@ -60,8 +60,8 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
                 onClick={() => setCategory(tab.id)}
                 className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
                   active
-                    ? 'bg-[#4ADE80] text-[#05140A]'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'bg-[#10b981] text-[#05140A]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -70,6 +70,39 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
           })}
         </div>
       </div>
+
+      {/* Top 3 Podium Cards */}
+      {!loading && entries.length >= 3 && (
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          {entries.slice(0, 3).map((top) => {
+            const podiumStyle =
+              top.rank === 1
+                ? 'border-amber-400/50 bg-amber-500/10 text-amber-300'
+                : top.rank === 2
+                  ? 'border-slate-300/40 bg-slate-300/10 text-slate-200'
+                  : 'border-orange-400/40 bg-orange-500/10 text-orange-300';
+            return (
+              <button
+                key={top.userId}
+                type="button"
+                onClick={() => onOpenProfile(top.username)}
+                className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition hover:scale-[1.01] ${podiumStyle}`}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950/50">
+                  {top.rank === 1 ? <Crown className="h-5 w-5" /> : <Medal className="h-5 w-5" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-extrabold uppercase">#{top.rank}</div>
+                  <div className="truncate text-sm font-bold text-white">{top.username}</div>
+                  <div className="font-mono-tabular text-xs font-extrabold text-[#10b981]">
+                    {top.rating} ELO
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
         <div className="mb-3 grid grid-cols-[48px_1fr_130px_90px] items-center px-4 text-xs font-bold uppercase tracking-wider text-zinc-500">

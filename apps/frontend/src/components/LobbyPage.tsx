@@ -9,7 +9,7 @@ import {
   type TimeControlId,
   type UserProfileDTO,
 } from '@chessing/shared';
-import { Check, Copy, Eye, Link2, RefreshCw, Search, Swords, UserPlus, Users, X } from 'lucide-react';
+import { Check, Clock, Copy, Eye, Flame, Link2, RefreshCw, Search, Swords, UserPlus, Users, X, Zap } from 'lucide-react';
 import {
   acceptChallenge,
   createChallenge,
@@ -262,11 +262,18 @@ export function LobbyPage({
                   } disabled:opacity-60`}
                 >
                   <div
-                    className={`text-[11px] font-bold ${
-                      active ? 'text-[#4ADE80]' : 'text-zinc-400'
+                    className={`flex items-center gap-1.5 text-[11px] font-bold ${
+                      active ? 'text-[#10b981]' : 'text-slate-400'
                     }`}
                   >
-                    {tc.category}
+                    {tc.category === 'BULLET' ? (
+                      <Zap className="h-3.5 w-3.5" />
+                    ) : tc.category === 'BLITZ' ? (
+                      <Flame className="h-3.5 w-3.5" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5" />
+                    )}
+                    <span>{tc.category}</span>
                   </div>
                   <div className="font-mono-tabular mt-1 text-2xl font-bold">{tc.id}</div>
                   <div className="mt-1 text-xs text-zinc-400">

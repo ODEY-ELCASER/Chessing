@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { isProfaneUsername } from '@chessing/shared';
 import { LanguageSelector, useI18n } from '../lib/i18n.tsx';
 import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
+import { MiniChessBoard2D } from './MiniChessBoard2D.tsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.ts';
 
 interface AuthScreenProps {
@@ -122,49 +123,85 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#050507] px-4 py-10 text-zinc-100">
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#0f172a] px-4 py-10 text-slate-100">
+      {/* Subtle ambient chess emerald glow */}
+      <div
+        className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full opacity-15 blur-[130px]"
+        style={{ background: '#10b981' }}
+      />
+
+      <div className="absolute top-4 right-4 z-10 sm:top-6 sm:right-6">
         <LanguageSelector />
       </div>
 
-      <div className="mb-6 flex items-center gap-3">
-        <CrossedPawnsLogo size={54} glow />
-        <span className="font-signature text-5xl text-white">Chessing</span>
-      </div>
-
-      <div className="w-full max-w-md rounded-2xl border border-[#1E2026] bg-[#0A0B0E] p-7 shadow-2xl">
-        <div className="mb-6 flex gap-2 rounded-xl border border-[#1E2026] bg-[#050507] p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError(null);
-              setInfo(null);
-            }}
-            className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition ${
-              mode === 'login'
-                ? 'bg-[#4ADE80] text-[#05140A]'
-                : 'bg-[#050507] text-zinc-400 hover:text-white'
-            }`}
-          >
-            {t('loginTab')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError(null);
-              setInfo(null);
-            }}
-            className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition ${
-              mode === 'register'
-                ? 'bg-[#4ADE80] text-[#05140A]'
-                : 'bg-[#050507] text-zinc-400 hover:text-white'
-            }`}
-          >
-            {t('registerTab')}
-          </button>
+      <div className="relative z-10 grid w-full max-w-4xl items-center gap-8 lg:grid-cols-[0.95fr_1.05fr]">
+        {/* Left showcase: Chessing brand + classic 2D board preview */}
+        <div className="hidden flex-col items-center rounded-3xl border border-slate-800 bg-[#1e293b]/75 p-8 text-center shadow-2xl backdrop-blur lg:flex">
+          <div className="flex items-center gap-3">
+            <CrossedPawnsLogo size={48} glow />
+            <span className="font-signature text-5xl text-white">Chessing</span>
+          </div>
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-400">
+            {t('welcomeEmptyDesc')}
+          </p>
+          <div className="mt-6 rounded-2xl border border-slate-700 bg-[#0f172a] p-3 shadow-inner">
+            <MiniChessBoard2D
+              fen="r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+              sizePx={220}
+            />
+          </div>
+          <div className="mt-5 flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-slate-300">
+            <span className="rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1">
+              2D / 3D
+            </span>
+            <span className="rounded-full border border-[#10b981]/30 bg-[#10b981]/10 px-3 py-1 text-[#10b981]">
+              Stockfish 18
+            </span>
+            <span className="rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1">
+              Glicko-2
+            </span>
+          </div>
         </div>
+
+        {/* Right: Auth Card */}
+        <div className="w-full rounded-3xl border border-slate-800 bg-[#1e293b] p-7 shadow-2xl">
+          <div className="mb-5 flex items-center justify-center gap-2.5 lg:hidden">
+            <CrossedPawnsLogo size={42} glow />
+            <span className="font-signature text-4xl text-white">Chessing</span>
+          </div>
+
+          <div className="mb-6 flex gap-2 rounded-xl border border-slate-700 bg-[#0f172a] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+                setInfo(null);
+              }}
+              className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition ${
+                mode === 'login'
+                  ? 'bg-[#10b981] text-[#05140A]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {t('loginTab')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError(null);
+                setInfo(null);
+              }}
+              className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition ${
+                mode === 'register'
+                  ? 'bg-[#10b981] text-[#05140A]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {t('registerTab')}
+            </button>
+          </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
@@ -252,10 +289,10 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           )}
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-zinc-500">
-          <div className="h-px flex-1 bg-[#1E2026]" />
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
+          <div className="h-px flex-1 bg-slate-700" />
           <span>{t('orQuickLogin')}</span>
-          <div className="h-px flex-1 bg-[#1E2026]" />
+          <div className="h-px flex-1 bg-slate-700" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -263,7 +300,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
             type="button"
             disabled={loading || oauthLoading !== null}
             onClick={() => handleOAuth('google')}
-            className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
+            className="rounded-xl border border-slate-700 bg-[#0f172a] py-2.5 text-xs font-bold text-slate-100 transition hover:border-[#10b981] hover:text-[#10b981] disabled:opacity-50"
           >
             {oauthLoading === 'google' ? t('redirecting') : t('googleLogin')}
           </button>
@@ -271,10 +308,11 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
             type="button"
             disabled={loading || oauthLoading !== null}
             onClick={() => handleOAuth('github')}
-            className="rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
+            className="rounded-xl border border-slate-700 bg-[#0f172a] py-2.5 text-xs font-bold text-slate-100 transition hover:border-[#10b981] hover:text-[#10b981] disabled:opacity-50"
           >
             {oauthLoading === 'github' ? t('redirecting') : t('githubLogin')}
           </button>
+        </div>
         </div>
       </div>
     </div>
