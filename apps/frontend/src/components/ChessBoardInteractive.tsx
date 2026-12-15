@@ -6,6 +6,7 @@ import { useI18n } from '../lib/i18n.tsx';
 import { getPremoveTargets } from '../lib/premove.ts';
 import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
 import { ChessBoard3D, type BoardArrow, type CameraPreset } from './ChessBoard3D.tsx';
+import { ChessPieceSvg } from './ChessPieceSvg.tsx';
 
 const UNICODE_PIECES: Record<string, string> = {
   wp: '♙',
@@ -69,14 +70,14 @@ export function ChessBoardInteractive({
     playerColor === 'b' ? 'black' : 'white',
   );
   const [performanceMode, setPerformanceMode] = useState(false);
-  const [use2DFallback, setUse2DFallback] = useState(false);
+  const [use2DFallback, setUse2DFallback] = useState(true);
   const [muted, setMuted] = useState(() => isSoundMuted());
 
   // 2D Drag & right-click pointer state
   const board2DRef = useRef<HTMLDivElement | null>(null);
   const [drag2D, setDrag2D] = useState<{
     from: Square;
-    glyph: string;
+    pieceType: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
     color: 'w' | 'b';
     startX: number;
     startY: number;
@@ -286,25 +287,22 @@ export function ChessBoardInteractive({
 
     const cell = chess.get(sq);
     if (cell && canDragSquare(sq)) {
-      const glyph = UNICODE_PIECES[`${cell.color}${cell.type}`];
-      if (glyph) {
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          // Ignore capture errors
-        }
-        setDrag2D({
-          from: sq,
-          glyph,
-          color: cell.color,
-          startX: e.clientX,
-          startY: e.clientY,
-          x: e.clientX,
-          y: e.clientY,
-          active: false,
-        });
-        return;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors
       }
+      setDrag2D({
+        from: sq,
+        pieceType: cell.type,
+        color: cell.color,
+        startX: e.clientX,
+        startY: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        active: false,
+      });
+      return;
     }
 
     handleSquareClick(sq);
@@ -481,20 +479,24 @@ export function ChessBoardInteractive({
             const isMarked = markedSquares.has(sq);
             const isLeg = targetSquares.has(sq);
             const isDraggedSource = drag2D?.active && drag2D.from === sq;
-            const glyph = cell && !isDraggedSource ? UNICODE_PIECES[`${cell.color}${cell.type}`] : null;
+            const visualRow = Math.floor(idx / 8);
+            const visualCol = idx % 8;
+            const showRankLabel = visualCol === 0;
+            const showFileLabel = visualRow === 7;
+            const coordColor = isLight ? 'text-[#769656]' : 'text-[#eeeed2]';
 
             return (
               <button
                 key={sq}
                 type="button"
                 aria-label={sq}
-                className={`relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden text-[clamp(1.35rem,5vw,2.25rem)] leading-none ${
+                className={`relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden ${
                   isPremove
                     ? 'bg-sky-400/55'
                     : isMarked
                       ? 'bg-[#F97316]/65'
                       : isSel
-                        ? 'bg-[#4ADE80]/60'
+                        ? 'bg-[#10b981]/55'
                         : isLast
                           ? isLight
                             ? 'bg-[#EAB308]/45'
@@ -504,6 +506,20 @@ export function ChessBoardInteractive({
                             : 'bg-[#769656]'
                 }`}
               >
+                {showRankLabel && (
+                  <span
+                    className={`pointer-events-none absolute top-0.5 left-1 text-[10px] leading-none font-bold ${coordColor}`}
+                  >
+                    {sq[1]}
+                  </span>
+                )}
+                {showFileLabel && (
+                  <span
+                    className={`pointer-events-none absolute right-1 bottom-0.5 text-[10px] leading-none font-bold ${coordColor}`}
+                  >
+                    {sq[0]}
+                  </span>
+                )}
                 {isLeg && (
                   <span
                     className={`pointer-events-none absolute h-4 w-4 rounded-full ${
@@ -511,16 +527,8 @@ export function ChessBoardInteractive({
                     }`}
                   />
                 )}
-                {glyph && (
-                  <span
-                    className={
-                      cell!.color === 'w'
-                        ? 'pointer-events-none relative leading-none text-white [text-shadow:0_1px_2px_rgba(15,23,42,0.95),0_0_1.5px_#0f172a]'
-                        : 'pointer-events-none relative leading-none text-slate-950'
-                    }
-                  >
-                    {glyph}
-                  </span>
+                {cell && !isDraggedSource && (
+                  <ChessPieceSvg color={cell.color} type={cell.type} />
                 )}
               </button>
             );
@@ -577,18 +585,10 @@ export function ChessBoardInteractive({
       {/* Floating dragged piece ghost for 2D Drag & Drop */}
       {drag2D?.active && (
         <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 text-5xl leading-none select-none"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 select-none"
           style={{ left: drag2D.x, top: drag2D.y }}
         >
-          <span
-            className={
-              drag2D.color === 'w'
-                ? 'text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.85)]'
-                : 'text-zinc-950 drop-shadow-[0_2px_4px_rgba(255,255,255,0.45)]'
-            }
-          >
-            {drag2D.glyph}
-          </span>
+          <ChessPieceSvg color={drag2D.color} type={drag2D.pieceType} className="h-14 w-14" />
         </div>
       )}
 

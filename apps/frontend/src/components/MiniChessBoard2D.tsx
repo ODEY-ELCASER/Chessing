@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { useI18n } from '../lib/i18n.tsx';
+import { ChessPieceSvg } from './ChessPieceSvg.tsx';
 
 const UNICODE_PIECES: Record<string, string> = {
   wp: '♙',
@@ -48,7 +49,6 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
         row.map((cell, c) => {
           const isLight = (r + c) % 2 === 0;
           const isCheckedKing = inCheck && cell?.type === 'k' && cell.color === turn;
-          const glyph = cell ? UNICODE_PIECES[`${cell.color}${cell.type}`] : null;
 
           return (
             <div
@@ -60,19 +60,8 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
                     ? 'bg-[#eeeed2]'
                     : 'bg-[#769656]'
               }`}
-              style={{ fontSize: Math.max(9, Math.round(sizePx / 10.5)) }}
             >
-              {glyph && (
-                <span
-                  className={
-                    cell!.color === 'w'
-                      ? 'text-white [text-shadow:0_1px_2px_rgba(15,23,42,0.95),0_0_1px_#0f172a]'
-                      : 'text-slate-950 drop-shadow-[0_0.5px_0.5px_rgba(255,255,255,0.35)]'
-                  }
-                >
-                  {glyph}
-                </span>
-              )}
+              {cell && <ChessPieceSvg color={cell.color} type={cell.type} className="h-[86%] w-[86%]" />}
             </div>
           );
         }),
