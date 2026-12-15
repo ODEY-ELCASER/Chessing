@@ -25,6 +25,31 @@ interface GameRoomPageProps {
   onReviewGame: (gameId: string) => void;
 }
 
+const PIECE_SCORE: Record<string, number> = {
+  p: 1,
+  n: 3,
+  b: 3,
+  r: 5,
+  q: 9,
+};
+
+function computeMaterialLead(fen: string): { whiteLead: number; blackLead: number } {
+  const boardPart = fen.split(' ')[0] ?? '';
+  let w = 0;
+  let b = 0;
+  for (const ch of boardPart) {
+    const lower = ch.toLowerCase();
+    const val = PIECE_SCORE[lower];
+    if (!val) continue;
+    if (ch >= 'A' && ch <= 'Z') w += val;
+    else b += val;
+  }
+  return {
+    whiteLead: Math.max(0, w - b),
+    blackLead: Math.max(0, b - w),
+  };
+}
+
 function formatClock(ms: number): string {
   const safe = Math.max(0, ms);
   const totalSec = Math.floor(safe / 1000);
@@ -57,6 +82,8 @@ export function GameRoomPage({
   const [lastSyncAt, setLastSyncAt] = useState(() => Date.now());
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+  const [rightTab, setRightTab] = useState<'moves' | 'chat'>('moves');
+  const [unreadChat, setUnreadChat] = useState(0);
   const lastLowTimeSecRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -137,6 +164,10 @@ export function GameRoomPage({
     const onChat = (msg: ChatMessageDTO) => {
       if (msg.gameId === gameId) {
         setMessages((prev) => [...prev, msg]);
+        setRightTab((cur) => {
+          if (cur !== 'chat') setUnreadChat((u) => u + 1);
+          return cur;
+        });
       }
     };
 
@@ -243,9 +274,12 @@ export function GameRoomPage({
   const bottomClock = myColor === 'b' ? blackClock : whiteClock;
   const topActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'w' : 'b');
   const bottomActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'b' : 'w');
+  const { whiteLead, blackLead } = computeMaterialLead(game.fen);
+  const topLead = myColor === 'b' ? whiteLead : blackLead;
+  const bottomLead = myColor === 'b' ? blackLead : whiteLead;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 px-6 py-6 lg:grid-cols-[1.35fr_0.65fr]">
+    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       {/* Left: 3D Chessboard + Clocks */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -281,7 +315,12 @@ export function GameRoomPage({
         >
           <div>
             <span className="text-sm font-bold text-white">{topPlayer.username}</span>
-            <span className="ml-2 text-xs text-zinc-400">({topPlayer.rating})</span>
+            <span className="ml-2 text-xs text-slate-400">({topPlayer.rating})</span>
+            {topLead > 0 && (
+              <span className="font-mono-tabular ml-2 rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[11px] font-bold text-[#10b981]">
+                +{topLead}
+              </span>
+            )}
           </div>
           <div
             className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
@@ -313,7 +352,12 @@ export function GameRoomPage({
         >
           <div>
             <span className="text-sm font-bold text-white">{bottomPlayer.username}</span>
-            <span className="ml-2 text-xs text-zinc-400">({bottomPlayer.rating})</span>
+            <span className="ml-2 text-xs text-slate-400">({bottomPlayer.rating})</span>
+            {bottomLead > 0 && (
+              <span className="font-mono-tabular ml-2 rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[11px] font-bold text-[#10b981]">
+                +{bottomLead}
+              </span>
+            )}
           </div>
           <div
             className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
@@ -414,74 +458,102 @@ export function GameRoomPage({
           </div>
         )}
 
-        {/* Move Notation List */}
+        {/* Tabbed Moves (PGN) + Live Chat Panel */}
         <div
-          className={`flex-1 rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}
+          className={`flex flex-1 flex-col rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}
         >
-          <div className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            {t('movesTitle')} ({game.timeControl})
-          </div>
-          <div dir="ltr" className="max-h-52 space-y-1 overflow-y-auto text-xs">
-            {game.moves.length === 0 ? (
-              <p className="text-zinc-500">{t('noMovesYet')}</p>
-            ) : (
-              Array.from({ length: Math.ceil(game.moves.length / 2) }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`grid grid-cols-[36px_1fr_1fr] rounded px-2 py-1 ${
-                    idx % 2 === 0 ? theme.elevatedClass : ''
-                  }`}
-                >
-                  <span className="font-mono-tabular text-zinc-500">{idx + 1}.</span>
-                  <span className="font-mono-tabular font-semibold text-white">
-                    {game.moves[idx * 2]}
-                  </span>
-                  <span className="font-mono-tabular font-semibold text-zinc-300">
-                    {game.moves[idx * 2 + 1] ?? ''}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* In-Game Filtered Chat */}
-        <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}>
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
-            <MessageSquare className="h-3.5 w-3.5 text-[#4ADE80]" />
-            {t('matchChat')}
-          </div>
-          <div className="mb-2.5 max-h-36 space-y-1.5 overflow-y-auto text-xs">
-            {messages.length === 0 ? (
-              <p className="text-zinc-500">{t('chatEmpty')}</p>
-            ) : (
-              messages.map((m, i) => (
-                <div key={i}>
-                  <span className="font-bold text-[#4ADE80]">{m.username}: </span>
-                  <span className="text-zinc-200">{m.text}</span>
-                </div>
-              ))
-            )}
+          <div className={`mb-3 grid grid-cols-2 gap-1.5 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-1`}>
+            <button
+              type="button"
+              onClick={() => setRightTab('moves')}
+              className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                rightTab === 'moves'
+                  ? 'bg-[#10b981] text-[#05140A]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {t('movesTitle')} ({game.timeControl})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRightTab('chat');
+                setUnreadChat(0);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
+                rightTab === 'chat'
+                  ? 'bg-[#10b981] text-[#05140A]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span>{t('matchChat')}</span>
+              {unreadChat > 0 && rightTab !== 'chat' && (
+                <span className="rounded-full bg-white px-1.5 text-[10px] font-extrabold text-slate-950">
+                  {unreadChat}
+                </span>
+              )}
+            </button>
           </div>
 
-          {!isSpectator && (
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
-                placeholder={t('chatPlaceholder')}
-                className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
-              />
-              <button
-                type="button"
-                onClick={handleSendChat}
-                className="rounded-xl bg-[#4ADE80] px-3 py-2 text-[#05140A]"
-                aria-label={t('friendsChatSend')}
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
+          {rightTab === 'moves' ? (
+            <div dir="ltr" className="max-h-72 flex-1 space-y-1 overflow-y-auto text-xs">
+              {game.moves.length === 0 ? (
+                <p className="py-6 text-center text-slate-500">{t('noMovesYet')}</p>
+              ) : (
+                Array.from({ length: Math.ceil(game.moves.length / 2) }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`grid grid-cols-[36px_1fr_1fr] rounded px-2 py-1 ${
+                      idx % 2 === 0 ? theme.elevatedClass : ''
+                    }`}
+                  >
+                    <span className="font-mono-tabular text-slate-500">{idx + 1}.</span>
+                    <span className="font-mono-tabular font-semibold text-white">
+                      {game.moves[idx * 2]}
+                    </span>
+                    <span className="font-mono-tabular font-semibold text-slate-300">
+                      {game.moves[idx * 2 + 1] ?? ''}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col justify-between gap-2.5">
+              <div className="max-h-64 flex-1 space-y-1.5 overflow-y-auto text-xs">
+                {messages.length === 0 ? (
+                  <p className="py-6 text-center text-slate-500">{t('chatEmpty')}</p>
+                ) : (
+                  messages.map((m, i) => (
+                    <div key={i}>
+                      <span className="font-bold text-[#10b981]">{m.username}: </span>
+                      <span className="text-slate-200">{m.text}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {!isSpectator && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
+                    placeholder={t('chatPlaceholder')}
+                    className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#10b981]`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSendChat}
+                    className="rounded-xl bg-[#10b981] px-3 py-2 text-[#05140A]"
+                    aria-label={t('friendsChatSend')}
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -55,10 +55,10 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
               key={`${r}-${c}`}
               className={`flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden leading-none ${
                 isCheckedKing
-                  ? 'bg-red-600'
+                  ? 'bg-[#ef4444]'
                   : isLight
-                    ? 'bg-[#D4D8DD]'
-                    : 'bg-[#2C4A3B]'
+                    ? 'bg-[#eeeed2]'
+                    : 'bg-[#769656]'
               }`}
               style={{ fontSize: Math.max(9, Math.round(sizePx / 10.5)) }}
             >
@@ -66,8 +66,8 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
                 <span
                   className={
                     cell!.color === 'w'
-                      ? 'text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.85)]'
-                      : 'text-zinc-950 drop-shadow-[0_0.5px_0.5px_rgba(255,255,255,0.4)]'
+                      ? 'text-white [text-shadow:0_1px_2px_rgba(15,23,42,0.95),0_0_1px_#0f172a]'
+                      : 'text-slate-950 drop-shadow-[0_0.5px_0.5px_rgba(255,255,255,0.35)]'
                   }
                 >
                   {glyph}

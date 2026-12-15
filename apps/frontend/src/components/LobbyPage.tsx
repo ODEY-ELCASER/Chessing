@@ -255,10 +255,10 @@ export function LobbyPage({
                   type="button"
                   disabled={searching}
                   onClick={() => setSelectedTc(tc.id)}
-                  className={`rounded-2xl border p-5 text-left transition ${
+                  className={`group rounded-2xl border p-5 text-left transition ${
                     active
-                      ? 'border-[#4ADE80] bg-[#1B3B28]/70 text-white'
-                      : `${theme.borderClass} ${theme.elevatedClass} text-zinc-300 hover:border-zinc-500`
+                      ? 'border-[#10b981] bg-[#10b981]/15 text-white ring-1 ring-[#10b981]/40'
+                      : `${theme.borderClass} ${theme.elevatedClass} text-slate-200 hover:border-slate-500`
                   } disabled:opacity-60`}
                 >
                   <div

@@ -301,13 +301,34 @@ export function GameReviewPage({
           </div>
         </div>
 
-        <ChessBoardInteractive
-          fen={resolvedFen}
-          playerColor="w"
-          interactive={false}
-          lastMove={lastMove}
-          onMove={() => {}}
-        />
+        <div className="flex items-stretch gap-3">
+          {/* Vertical Eval Bar (Desktop) */}
+          <div
+            dir="ltr"
+            title={evalLabel}
+            className="hidden w-7 shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-slate-700 bg-slate-950 lg:flex"
+          >
+            <div className="relative flex-1 w-full bg-slate-950">
+              <div
+                className="absolute right-0 bottom-0 left-0 bg-slate-100 transition-all duration-300"
+                style={{ height: `${whitePct}%` }}
+              />
+            </div>
+            <div className="font-mono-tabular border-t border-slate-800 bg-slate-900 py-1 text-center text-[10px] font-extrabold text-[#10b981]">
+              {evalLabel}
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <ChessBoardInteractive
+              fen={resolvedFen}
+              playerColor="w"
+              interactive={false}
+              lastMove={lastMove}
+              onMove={() => {}}
+            />
+          </div>
+        </div>
 
         {/* Replay Controls */}
         <div
@@ -435,6 +456,31 @@ export function GameReviewPage({
           {fullAnalysis && !fullAnalysis.usedEngine && !analysisProgress.running && (
             <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
               {t('stockfishOfflineWarning')}
+            </div>
+          )}
+
+          {fullAnalysis?.usedEngine && (
+            <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-slate-800 pt-3 text-[11px]">
+              {(['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'] as const).map(
+                (cls) => {
+                  const meta = CLASSIFICATION_META[cls];
+                  const wCount = fullAnalysis.summary.w[cls];
+                  const bCount = fullAnalysis.summary.b[cls];
+                  return (
+                    <div
+                      key={cls}
+                      className={`flex items-center justify-between rounded-lg border px-2 py-1 ${meta.pillClass}`}
+                    >
+                      <span className="truncate font-bold">
+                        {meta.badge} {t(meta.labelKey)}
+                      </span>
+                      <span dir="ltr" className="font-mono-tabular ml-1 font-extrabold">
+                        {wCount}/{bCount}
+                      </span>
+                    </div>
+                  );
+                },
+              )}
             </div>
           )}
 

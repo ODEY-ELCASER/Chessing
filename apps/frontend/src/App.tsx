@@ -309,9 +309,12 @@ export function App() {
             <button
               type="button"
               onClick={() => openProfile(profile.username)}
-              className="rounded-full bg-zinc-900 px-3 py-1 font-semibold text-white ring-1 ring-zinc-700 hover:ring-[#4ADE80]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 px-3 py-1 font-semibold text-white ring-1 ring-slate-700 transition hover:ring-[#10b981]"
             >
-              {profile.username}
+              <span>{profile.username}</span>
+              <span className="font-mono-tabular text-[11px] font-bold text-[#10b981]">
+                ({Math.max(1200, ...profile.ratings.map((r) => r.rating))})
+              </span>
             </button>
 
             <button

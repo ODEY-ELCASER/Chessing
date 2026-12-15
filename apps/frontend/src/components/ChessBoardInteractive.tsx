@@ -467,7 +467,7 @@ export function ChessBoardInteractive({
           onPointerMove={handle2DPointerMove}
           onPointerUp={handle2DPointerUp}
           onContextMenu={handle2DContextMenu}
-          className="relative mx-auto grid aspect-square w-full max-w-[560px] touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border border-zinc-800 select-none"
+          className="relative mx-auto grid aspect-square w-full max-w-[640px] touch-none grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border border-slate-700 shadow-2xl select-none"
         >
           {Array.from({ length: 64 }).map((_, idx) => {
             const r = flipped ? 7 - Math.floor(idx / 8) : Math.floor(idx / 8);
@@ -500,14 +500,14 @@ export function ChessBoardInteractive({
                             ? 'bg-[#EAB308]/45'
                             : 'bg-[#A16207]/60'
                           : isLight
-                            ? 'bg-[#D4D8DD]'
-                            : 'bg-[#2C4A3B]'
+                            ? 'bg-[#eeeed2]'
+                            : 'bg-[#769656]'
                 }`}
               >
                 {isLeg && (
                   <span
                     className={`pointer-events-none absolute h-4 w-4 rounded-full ${
-                      isPremoveMode ? 'bg-sky-400/80' : 'bg-[#4ADE80]/80'
+                      isPremoveMode ? 'bg-sky-400/80' : 'bg-[#10b981]/80'
                     }`}
                   />
                 )}
@@ -515,8 +515,8 @@ export function ChessBoardInteractive({
                   <span
                     className={
                       cell!.color === 'w'
-                        ? 'pointer-events-none relative leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
-                        : 'pointer-events-none relative leading-none text-zinc-950'
+                        ? 'pointer-events-none relative leading-none text-white [text-shadow:0_1px_2px_rgba(15,23,42,0.95),0_0_1.5px_#0f172a]'
+                        : 'pointer-events-none relative leading-none text-slate-950'
                     }
                   >
                     {glyph}

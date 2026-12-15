@@ -1,8 +1,20 @@
 @import "tailwindcss";
 
+:root {
+  --bg-slate-base: #0f172a;
+  --bg-slate-surface: #1e293b;
+  --border-slate: #334155;
+  --accent-emerald: #10b981;
+  --accent-blue: #3b82f6;
+  --board-light: #eeeed2;
+  --board-dark: #769656;
+  --cls-brilliant: #06b6d4;
+  --cls-blunder: #ef4444;
+}
+
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 }
 

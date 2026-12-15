@@ -15,11 +15,11 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
   'grayish-black': {
     id: 'grayish-black',
     labelKey: 'themeGrayishBlack',
-    bgClass: 'bg-[#121417]',
-    surfaceClass: 'bg-[#1A1D22]',
-    elevatedClass: 'bg-[#23272F]',
-    borderClass: 'border-[#2C313A]',
-    swatchHex: '#121417',
+    bgClass: 'bg-[#0f172a]',
+    surfaceClass: 'bg-[#1e293b]',
+    elevatedClass: 'bg-[#263348]',
+    borderClass: 'border-[#334155]',
+    swatchHex: '#0f172a',
   },
   'pure-black': {
     id: 'pure-black',
