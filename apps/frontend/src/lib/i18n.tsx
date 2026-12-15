@@ -322,6 +322,18 @@ const tr = {
   matchmakingEloRange: 'ELO Aralığı',
   matchmakingUnlimited: 'Sınırsız',
   matchmakingCancelBtn: 'Aramayı İptal Et',
+  boardStyleBtn: 'Taş & Tahta',
+  pieceSetLabel: '2D Taş Şekli',
+  boardThemeLabel: '2D Tahta Rengi',
+  pieceSetStaunton: 'Klasik Staunton',
+  pieceSetNeo: 'Modern Neo',
+  pieceSetRoyal: 'Altın & Fildişi',
+  pieceSetMinimal: 'Minimalist',
+  boardThemeGreen: 'Turnuva Yeşili',
+  boardThemeWood: 'Ceviz Ahşap',
+  boardThemeBlue: 'Okyanus Mavi',
+  boardThemeEmerald: 'Gece Zümrüt',
+  boardThemeObsidian: 'Karbon Gri',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -617,6 +629,18 @@ const en: Messages = {
   matchmakingEloRange: 'ELO Range',
   matchmakingUnlimited: 'Unlimited',
   matchmakingCancelBtn: 'Cancel Search',
+  boardStyleBtn: 'Pieces & Board',
+  pieceSetLabel: '2D Piece Style',
+  boardThemeLabel: '2D Board Theme',
+  pieceSetStaunton: 'Classic Staunton',
+  pieceSetNeo: 'Modern Neo',
+  pieceSetRoyal: 'Gold & Ivory',
+  pieceSetMinimal: 'Minimalist',
+  boardThemeGreen: 'Tournament Green',
+  boardThemeWood: 'Walnut Wood',
+  boardThemeBlue: 'Ocean Blue',
+  boardThemeEmerald: 'Dark Emerald',
+  boardThemeObsidian: 'Carbon Slate',
 };
 
 const ar: Messages = {
@@ -908,6 +932,18 @@ const ar: Messages = {
   matchmakingEloRange: 'نطاق ELO',
   matchmakingUnlimited: 'غير محدود',
   matchmakingCancelBtn: 'إلغاء البحث',
+  boardStyleBtn: 'القطع والرقعة',
+  pieceSetLabel: 'شكل القطع 2D',
+  boardThemeLabel: 'لون الرقعة 2D',
+  pieceSetStaunton: 'ستونتون الكلاسيكي',
+  pieceSetNeo: 'نيو الحديث',
+  pieceSetRoyal: 'ذهبي وعاجي',
+  pieceSetMinimal: 'بسيط',
+  boardThemeGreen: 'أخضر البطولات',
+  boardThemeWood: 'خشب الجوز',
+  boardThemeBlue: 'أزرق محيطي',
+  boardThemeEmerald: 'زمردي داكن',
+  boardThemeObsidian: 'رمادي كربوني',
 };
 
 const ru: Messages = {
@@ -1200,6 +1236,18 @@ const ru: Messages = {
   matchmakingEloRange: 'Диапазон ELO',
   matchmakingUnlimited: 'Без ограничений',
   matchmakingCancelBtn: 'Отменить поиск',
+  boardStyleBtn: 'Фигуры и доска',
+  pieceSetLabel: 'Стиль фигур 2D',
+  boardThemeLabel: 'Цвет доски 2D',
+  pieceSetStaunton: 'Классика Стаунтон',
+  pieceSetNeo: 'Модерн Нео',
+  pieceSetRoyal: 'Золото и слоновая кость',
+  pieceSetMinimal: 'Минимализм',
+  boardThemeGreen: 'Турнирный зелёный',
+  boardThemeWood: 'Ореховое дерево',
+  boardThemeBlue: 'Океанский синий',
+  boardThemeEmerald: 'Тёмный изумруд',
+  boardThemeObsidian: 'Карбоновый серый',
 };
 
 const zh: Messages = {
@@ -1490,6 +1538,18 @@ const zh: Messages = {
   matchmakingEloRange: 'ELO 范围',
   matchmakingUnlimited: '无限制',
   matchmakingCancelBtn: '取消匹配',
+  boardStyleBtn: '棋子与棋盘',
+  pieceSetLabel: '2D 棋子样式',
+  boardThemeLabel: '2D 棋盘配色',
+  pieceSetStaunton: '经典斯汤顿',
+  pieceSetNeo: '现代几何',
+  pieceSetRoyal: '象牙金箔',
+  pieceSetMinimal: '极简徽章',
+  boardThemeGreen: '锦标赛绿',
+  boardThemeWood: '胡桃木色',
+  boardThemeBlue: '海洋蓝灰',
+  boardThemeEmerald: '暗夜祖母绿',
+  boardThemeObsidian: '碳灰岩板',
 };
 
 const de: Messages = {
@@ -1783,6 +1843,18 @@ const de: Messages = {
   matchmakingEloRange: 'ELO-Bereich',
   matchmakingUnlimited: 'Unbegrenzt',
   matchmakingCancelBtn: 'Suche abbrechen',
+  boardStyleBtn: 'Figuren & Brett',
+  pieceSetLabel: '2D-Figurenstil',
+  boardThemeLabel: '2D-Brettfarbe',
+  pieceSetStaunton: 'Klassisch Staunton',
+  pieceSetNeo: 'Modern Neo',
+  pieceSetRoyal: 'Gold & Elfenbein',
+  pieceSetMinimal: 'Minimalistisch',
+  boardThemeGreen: 'Turniergrün',
+  boardThemeWood: 'Nussbaumholz',
+  boardThemeBlue: 'Ozeanblau',
+  boardThemeEmerald: 'Dunkelsmaragd',
+  boardThemeObsidian: 'Karbon-Schiefer',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

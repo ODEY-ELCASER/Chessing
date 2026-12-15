@@ -27,10 +27,16 @@ import {
   unfollowUser,
   updateSettings,
 } from '../lib/api.ts';
+import {
+  BOARD_THEME_LIST,
+  PIECE_SETS,
+  useBoardStyles,
+} from '../lib/board-styles.ts';
 import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
 import { supabase } from '../lib/supabase.ts';
-import { SetPasswordForm } from './SetPasswordForm.tsx';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
+import { ChessPieceSvg } from './ChessPieceSvg.tsx';
+import { SetPasswordForm } from './SetPasswordForm.tsx';
 
 async function resizeAvatarToJpeg(file: File): Promise<{ blob: Blob; dataUrl: string }> {
   const bitmapUrl = URL.createObjectURL(file);
@@ -89,6 +95,7 @@ export function ProfilePage({
   onReviewGame,
 }: ProfilePageProps) {
   const { lang, setLang, t } = useI18n();
+  const { pieceSet, boardTheme, setPieceSet, setBoardTheme } = useBoardStyles();
   const privacyOptions: Array<{
     value: StatsVisibility;
     title: string;
@@ -537,6 +544,58 @@ export function ProfilePage({
                       style={{ backgroundColor: themeOpt.swatchHex }}
                     />
                     <span className="truncate">{t(themeOpt.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-sm font-bold text-white">{t('pieceSetLabel')}</div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {PIECE_SETS.map((ps) => (
+                  <button
+                    key={ps.id}
+                    type="button"
+                    onClick={() => setPieceSet(ps.id)}
+                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left text-xs font-semibold transition ${
+                      pieceSet === ps.id
+                        ? 'border-[#10b981] bg-[#10b981]/15 text-white'
+                        : `${theme.borderClass} ${theme.elevatedClass} text-zinc-300`
+                    }`}
+                  >
+                    <div
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                      style={{ backgroundColor: boardTheme.lightHex }}
+                    >
+                      <ChessPieceSvg color="w" type="n" pieceSet={ps.id} className="h-6 w-6" />
+                    </div>
+                    <span className="truncate">{t(ps.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-sm font-bold text-white">{t('boardThemeLabel')}</div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                {BOARD_THEME_LIST.map((bt) => (
+                  <button
+                    key={bt.id}
+                    type="button"
+                    onClick={() => setBoardTheme(bt.id)}
+                    className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold transition ${
+                      boardTheme.id === bt.id
+                        ? 'border-[#10b981] bg-[#10b981]/15 text-white'
+                        : `${theme.borderClass} ${theme.elevatedClass} text-zinc-300`
+                    }`}
+                  >
+                    <span className="grid h-4 w-4 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded border border-slate-600">
+                      <span style={{ backgroundColor: bt.lightHex }} />
+                      <span style={{ backgroundColor: bt.darkHex }} />
+                      <span style={{ backgroundColor: bt.darkHex }} />
+                      <span style={{ backgroundColor: bt.lightHex }} />
+                    </span>
+                    <span className="truncate">{t(bt.labelKey)}</span>
                   </button>
                 ))}
               </div>

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { PromotionPiece } from '@chessing/shared';
-import { Camera, Cpu, Volume2, VolumeX } from 'lucide-react';
+import { Camera, Cpu, Palette, Volume2, VolumeX } from 'lucide-react';
+import {
+  BOARD_THEME_LIST,
+  PIECE_SETS,
+  useBoardStyles,
+} from '../lib/board-styles.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import { getPremoveTargets } from '../lib/premove.ts';
 import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
@@ -72,6 +77,8 @@ export function ChessBoardInteractive({
   const [performanceMode, setPerformanceMode] = useState(false);
   const [use2DFallback, setUse2DFallback] = useState(true);
   const [muted, setMuted] = useState(() => isSoundMuted());
+  const [styleOpen, setStyleOpen] = useState(false);
+  const { pieceSet, boardTheme, setPieceSet, setBoardTheme } = useBoardStyles();
 
   // 2D Drag & right-click pointer state
   const board2DRef = useRef<HTMLDivElement | null>(null);
@@ -411,13 +418,93 @@ export function ChessBoardInteractive({
 
           <button
             type="button"
+            onClick={() => setStyleOpen((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold transition ${
+              styleOpen
+                ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
+                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-[#10b981]'
+            }`}
+          >
+            <Palette className="h-3.5 w-3.5" />
+            {t('boardStyleBtn')}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setUse2DFallback((v) => !v)}
-            className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-semibold text-zinc-300 hover:border-[#4ADE80]"
+            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 font-semibold text-slate-300 hover:border-[#10b981]"
           >
             {show2D ? t('switchTo3D') : t('switchTo2D')}
           </button>
         </div>
       </div>
+
+      {/* 2D Piece & Board Style Customizer */}
+      {styleOpen && show2D && (
+        <div className="rounded-2xl border border-slate-700 bg-[#1e293b] p-4 shadow-xl space-y-3">
+          <div>
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {t('pieceSetLabel')}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {PIECE_SETS.map((ps) => {
+                const active = pieceSet === ps.id;
+                return (
+                  <button
+                    key={ps.id}
+                    type="button"
+                    onClick={() => setPieceSet(ps.id)}
+                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
+                      active
+                        ? 'border-[#10b981] bg-[#10b981]/15 text-white'
+                        : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                    }`}
+                  >
+                    <div
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                      style={{ backgroundColor: boardTheme.lightHex }}
+                    >
+                      <ChessPieceSvg color="w" type="n" pieceSet={ps.id} className="h-6 w-6" />
+                    </div>
+                    <span className="truncate">{t(ps.labelKey)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {t('boardThemeLabel')}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {BOARD_THEME_LIST.map((bt) => {
+                const active = boardTheme.id === bt.id;
+                return (
+                  <button
+                    key={bt.id}
+                    type="button"
+                    onClick={() => setBoardTheme(bt.id)}
+                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
+                      active
+                        ? 'border-[#10b981] bg-[#10b981]/15 text-white'
+                        : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                    }`}
+                  >
+                    <span className="grid h-5 w-5 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded border border-slate-600">
+                      <span style={{ backgroundColor: bt.lightHex }} />
+                      <span style={{ backgroundColor: bt.darkHex }} />
+                      <span style={{ backgroundColor: bt.darkHex }} />
+                      <span style={{ backgroundColor: bt.lightHex }} />
+                    </span>
+                    <span className="truncate">{t(bt.labelKey)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Premove Indicator Banner */}
       {queuedPremove && (
@@ -483,39 +570,40 @@ export function ChessBoardInteractive({
             const visualCol = idx % 8;
             const showRankLabel = visualCol === 0;
             const showFileLabel = visualRow === 7;
-            const coordColor = isLight ? 'text-[#769656]' : 'text-[#eeeed2]';
+            const squareBg = isPremove
+              ? 'rgba(56, 189, 248, 0.55)'
+              : isMarked
+                ? 'rgba(249, 115, 22, 0.65)'
+                : isSel
+                  ? 'rgba(16, 185, 129, 0.55)'
+                  : isLast
+                    ? isLight
+                      ? 'rgba(234, 179, 8, 0.45)'
+                      : 'rgba(161, 98, 7, 0.6)'
+                    : isLight
+                      ? boardTheme.lightHex
+                      : boardTheme.darkHex;
 
             return (
               <button
                 key={sq}
                 type="button"
                 aria-label={sq}
-                className={`relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden ${
-                  isPremove
-                    ? 'bg-sky-400/55'
-                    : isMarked
-                      ? 'bg-[#F97316]/65'
-                      : isSel
-                        ? 'bg-[#10b981]/55'
-                        : isLast
-                          ? isLight
-                            ? 'bg-[#EAB308]/45'
-                            : 'bg-[#A16207]/60'
-                          : isLight
-                            ? 'bg-[#eeeed2]'
-                            : 'bg-[#769656]'
-                }`}
+                style={{ backgroundColor: squareBg }}
+                className="relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden"
               >
                 {showRankLabel && (
                   <span
-                    className={`pointer-events-none absolute top-0.5 left-1 text-[10px] leading-none font-bold ${coordColor}`}
+                    className="pointer-events-none absolute top-0.5 left-1 text-[10px] leading-none font-bold"
+                    style={{ color: isLight ? boardTheme.coordOnLight : boardTheme.coordOnDark }}
                   >
                     {sq[1]}
                   </span>
                 )}
                 {showFileLabel && (
                   <span
-                    className={`pointer-events-none absolute right-1 bottom-0.5 text-[10px] leading-none font-bold ${coordColor}`}
+                    className="pointer-events-none absolute right-1 bottom-0.5 text-[10px] leading-none font-bold"
+                    style={{ color: isLight ? boardTheme.coordOnLight : boardTheme.coordOnDark }}
                   >
                     {sq[0]}
                   </span>
@@ -528,7 +616,7 @@ export function ChessBoardInteractive({
                   />
                 )}
                 {cell && !isDraggedSource && (
-                  <ChessPieceSvg color={cell.color} type={cell.type} />
+                  <ChessPieceSvg color={cell.color} type={cell.type} pieceSet={pieceSet} />
                 )}
               </button>
             );
@@ -588,7 +676,12 @@ export function ChessBoardInteractive({
           className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 select-none"
           style={{ left: drag2D.x, top: drag2D.y }}
         >
-          <ChessPieceSvg color={drag2D.color} type={drag2D.pieceType} className="h-14 w-14" />
+          <ChessPieceSvg
+            color={drag2D.color}
+            type={drag2D.pieceType}
+            pieceSet={pieceSet}
+            className="h-14 w-14"
+          />
         </div>
       )}
 

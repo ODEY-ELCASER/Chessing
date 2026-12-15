@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { useBoardStyles } from '../lib/board-styles.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import { ChessPieceSvg } from './ChessPieceSvg.tsx';
 
@@ -27,6 +28,7 @@ interface MiniChessBoard2DProps {
  */
 export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
   const { t } = useI18n();
+  const { pieceSet, boardTheme } = useBoardStyles();
   let chess: Chess;
   try {
     chess = new Chess(fen);
@@ -53,15 +55,23 @@ export function MiniChessBoard2D({ fen, sizePx = 128 }: MiniChessBoard2DProps) {
           return (
             <div
               key={`${r}-${c}`}
-              className={`flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden leading-none ${
-                isCheckedKing
-                  ? 'bg-[#ef4444]'
+              className="flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden leading-none"
+              style={{
+                backgroundColor: isCheckedKing
+                  ? '#ef4444'
                   : isLight
-                    ? 'bg-[#eeeed2]'
-                    : 'bg-[#769656]'
-              }`}
+                    ? boardTheme.lightHex
+                    : boardTheme.darkHex,
+              }}
             >
-              {cell && <ChessPieceSvg color={cell.color} type={cell.type} className="h-[86%] w-[86%]" />}
+              {cell && (
+                <ChessPieceSvg
+                  color={cell.color}
+                  type={cell.type}
+                  pieceSet={pieceSet}
+                  className="h-[86%] w-[86%]"
+                />
+              )}
             </div>
           );
         }),

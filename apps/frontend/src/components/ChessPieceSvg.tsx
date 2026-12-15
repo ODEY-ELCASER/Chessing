@@ -1,17 +1,144 @@
+import type { PieceSetId } from '../lib/board-styles.ts';
+
 interface ChessPieceSvgProps {
   color: 'w' | 'b';
   type: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
+  pieceSet?: PieceSetId;
   className?: string;
 }
 
 /**
- * Crisp Staunton-style SVG chess pieces for the 2D board and mini previews.
+ * Multi-style 2D SVG chess pieces:
+ * - staunton: classic tournament outline pieces
+ * - neo: clean modern flat geometric silhouettes
+ * - royal: warm ivory & gilded obsidian with gold/cream accents
+ * - minimal: ultra-clean high-contrast bullet-ready glyphs
  */
-export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: ChessPieceSvgProps) {
+export function ChessPieceSvg({
+  color,
+  type,
+  pieceSet = 'staunton',
+  className = 'h-[82%] w-[82%]',
+}: ChessPieceSvgProps) {
   const isWhite = color === 'w';
-  const fill = isWhite ? '#ffffff' : '#1e293b';
-  const stroke = isWhite ? '#0f172a' : '#020617';
-  const innerStroke = isWhite ? '#0f172a' : '#e2e8f0';
+
+  if (pieceSet === 'minimal') {
+    const bg = isWhite ? '#f8fafc' : '#0f172a';
+    const fg = isWhite ? '#0f172a' : '#f8fafc';
+    const ring = isWhite ? '#334155' : '#94a3b8';
+    const glyphMap: Record<typeof type, string> = {
+      p: '♟',
+      r: '♜',
+      n: '♞',
+      b: '♝',
+      q: '♛',
+      k: '♚',
+    };
+    return (
+      <svg
+        viewBox="0 0 45 45"
+        className={`pointer-events-none select-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)] ${className}`}
+        aria-hidden="true"
+      >
+        <circle cx="22.5" cy="22.5" r="17.5" fill={bg} stroke={ring} strokeWidth="2.2" />
+        <text
+          x="22.5"
+          y="29.5"
+          textAnchor="middle"
+          fontSize="21"
+          fontWeight="700"
+          fill={fg}
+        >
+          {glyphMap[type]}
+        </text>
+      </svg>
+    );
+  }
+
+  const palette =
+    pieceSet === 'royal'
+      ? {
+          fill: isWhite ? '#fef3c7' : '#292524',
+          stroke: isWhite ? '#78350f' : '#fbbf24',
+          innerStroke: isWhite ? '#92400e' : '#f59e0b',
+          strokeWidth: 1.85,
+        }
+      : pieceSet === 'neo'
+        ? {
+            fill: isWhite ? '#f8fafc' : '#1e293b',
+            stroke: isWhite ? '#334155' : '#020617',
+            innerStroke: isWhite ? '#64748b' : '#cbd5e1',
+            strokeWidth: 1.15,
+          }
+        : {
+            fill: isWhite ? '#ffffff' : '#1e293b',
+            stroke: isWhite ? '#0f172a' : '#020617',
+            innerStroke: isWhite ? '#0f172a' : '#e2e8f0',
+            strokeWidth: 1.75,
+          };
+
+  const { fill, stroke, innerStroke, strokeWidth } = palette;
+
+  if (pieceSet === 'neo') {
+    return (
+      <svg
+        viewBox="0 0 45 45"
+        className={`pointer-events-none select-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.3)] ${className}`}
+        aria-hidden="true"
+      >
+        {type === 'p' && (
+          <g fill={fill} stroke={stroke} strokeWidth={strokeWidth}>
+            <circle cx="22.5" cy="14" r="5" />
+            <path d="M16 21h13l3.5 16h-20z" strokeLinejoin="round" />
+            <rect x="11" y="36" width="23" height="3.5" rx="1.5" />
+          </g>
+        )}
+        {type === 'r' && (
+          <g fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round">
+            <path d="M12 10h4v4h4v-4h5v4h4v-4h4v8H12z" />
+            <path d="M15 18h15l2 18H13z" />
+            <rect x="10" y="36" width="25" height="3.5" rx="1.5" />
+          </g>
+        )}
+        {type === 'n' && (
+          <g fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round">
+            <path d="M14 36l2-13-5 1-1-4 8-9 3-3 2 3c5 1 11 5 11 16v9z" />
+            <circle cx="17" cy="16" r="1.4" fill={innerStroke} stroke="none" />
+            <rect x="11" y="36" width="23" height="3.5" rx="1.5" />
+          </g>
+        )}
+        {type === 'b' && (
+          <g fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round">
+            <circle cx="22.5" cy="9.5" r="2.5" />
+            <path d="M22.5 12c6.5 4 8 11 4.5 17H18c-3.5-6-2-13 4.5-17z" />
+            <path d="M19.5 21l6-3" stroke={innerStroke} strokeWidth="1.5" />
+            <path d="M14 29h17l2 7H12z" />
+            <rect x="10" y="36" width="25" height="3.5" rx="1.5" />
+          </g>
+        )}
+        {type === 'q' && (
+          <g fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round">
+            <circle cx="9" cy="13" r="2.1" />
+            <circle cx="15.5" cy="10" r="2.1" />
+            <circle cx="22.5" cy="9" r="2.3" />
+            <circle cx="29.5" cy="10" r="2.1" />
+            <circle cx="36" cy="13" r="2.1" />
+            <path d="M11 16l4.5 11 7-13 7 13L34 16l-2 15H13z" />
+            <rect x="10" y="35.5" width="25" height="3.8" rx="1.5" />
+            <path d="M13 31h19l1.5 4.5h-22z" />
+          </g>
+        )}
+        {type === 'k' && (
+          <g fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round">
+            <path d="M22.5 7v7M19 10.5h7" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M12 20c0-5 7-6 10.5-1.5C26 14 33 15 33 20c0 5-3.5 9-3.5 11H15.5C15.5 29 12 25 12 20z" />
+            <path d="M14 31h17l1.5 4.5h-20z" />
+            <rect x="10" y="35.5" width="25" height="3.8" rx="1.5" />
+          </g>
+        )}
+      </svg>
+    );
+  }
 
   return (
     <svg
@@ -24,7 +151,7 @@ export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: Ch
           d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"
           fill={fill}
           stroke={stroke}
-          strokeWidth="1.8"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
         />
       )}
@@ -33,7 +160,7 @@ export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: Ch
         <g
           fill={fill}
           stroke={stroke}
-          strokeWidth="1.7"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -49,7 +176,7 @@ export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: Ch
         <g
           fill={fill}
           stroke={stroke}
-          strokeWidth="1.7"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -63,7 +190,7 @@ export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: Ch
         <g
           fill={fill}
           stroke={stroke}
-          strokeWidth="1.7"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -78,7 +205,7 @@ export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: Ch
         <g
           fill={fill}
           stroke={stroke}
-          strokeWidth="1.7"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -97,7 +224,7 @@ export function ChessPieceSvg({ color, type, className = 'h-[82%] w-[82%]' }: Ch
         <g
           fill={fill}
           stroke={stroke}
-          strokeWidth="1.7"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
