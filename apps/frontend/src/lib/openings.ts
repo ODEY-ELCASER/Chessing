@@ -1,8 +1,10 @@
+import { Chess } from 'chess.js';
 import type { LanguageCode } from './i18n.tsx';
 
 export interface OpeningMatch {
   eco: string;
   name: string;
+  bookPlyCount: number;
 }
 
 interface OpeningEntry {
@@ -516,6 +518,150 @@ const OPENINGS: OpeningEntry[] = [
       de: 'Bird-Eröffnung',
     },
   },
+  {
+    uci: 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 f1a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 e8g8 c2c3 d7d5',
+    eco: 'C89',
+    names: {
+      tr: 'İspanyol Açılışı: Marshall Atağı',
+      en: 'Ruy Lopez: Marshall Attack',
+      ar: 'روي لوبيز: هجوم مارشال',
+      ru: 'Испанская партия: контратака Маршалла',
+      zh: '西班牙开局：马歇尔弃兵',
+      de: 'Spanische Eröffnung: Marshall-Angriff',
+    },
+  },
+  {
+    uci: 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 f1a4 g8f6 e1g1 f8e7',
+    eco: 'C84',
+    names: {
+      tr: 'İspanyol Açılışı: Kapalı Varyant',
+      en: 'Ruy Lopez: Closed Defense',
+      ar: 'روي لوبيز: الدفاع المغلق',
+      ru: 'Испанская партия: закрытый вариант',
+      zh: '西班牙开局：封闭防御',
+      de: 'Spanische Eröffnung: Geschlossene Verteidigung',
+    },
+  },
+  {
+    uci: 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4',
+    eco: 'C51',
+    names: {
+      tr: 'İtalyan Açılışı: Evans Gambiti',
+      en: 'Italian Game: Evans Gambit',
+      ar: 'الافتتاح الإيطالي: غامبت إيفانز',
+      ru: 'Итальянская партия: гамбит Эванса',
+      zh: '意大利开局：埃文斯弃兵',
+      de: 'Italienische Partie: Evans-Gambit',
+    },
+  },
+  {
+    uci: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5',
+    eco: 'C57',
+    names: {
+      tr: 'İtalyan Açılışı: Kızarmış Ciğer (Fried Liver) Varyantı',
+      en: 'Italian Game: Two Knights — Fried Liver Line',
+      ar: 'الافتتاح الإيطالي: هجوم الكبد المقلي',
+      ru: 'Защита двух коней: атака Фрида Ливера',
+      zh: '双马防御：炸猪肝攻击',
+      de: 'Zweispringerspiel: Fegatello-Angriff',
+    },
+  },
+  {
+    uci: 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1e3',
+    eco: 'B90',
+    names: {
+      tr: 'Sicilya Savunması: Najdorf — İngiliz Atağı',
+      en: 'Sicilian Defense: Najdorf — English Attack',
+      ar: 'الدفاع الصقلي: نايدورف — الهجوم الإنجليزي',
+      ru: 'Сицилианская защита: Найдорф — английская атака',
+      zh: '西西里防御：纳伊道夫 — 英格兰攻击',
+      de: 'Sizilianisch: Najdorf — Englischer Angriff',
+    },
+  },
+  {
+    uci: 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 e7e6',
+    eco: 'B80',
+    names: {
+      tr: 'Sicilya Savunması: Scheveningen Varyantı',
+      en: 'Sicilian Defense: Scheveningen Variation',
+      ar: 'الدفاع الصقلي: تفريع شيفينينغن',
+      ru: 'Сицилианская защита: схевенингенский вариант',
+      zh: '西西里防御：舍维宁根变例',
+      de: 'Sizilianisch: Scheveninger Variante',
+    },
+  },
+  {
+    uci: 'e2e4 e7e6 d2d4 d7d5 b1c3 f8b4',
+    eco: 'C15',
+    names: {
+      tr: 'Fransız Savunması: Winawer Varyantı',
+      en: 'French Defense: Winawer Variation',
+      ar: 'الدفاع الفرنسي: تفريع فيناور',
+      ru: 'Французская защита: вариант Винавера',
+      zh: '法兰西防御：维纳维尔变例',
+      de: 'Französische Verteidigung: Winawer-Variante',
+    },
+  },
+  {
+    uci: 'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5',
+    eco: 'B18',
+    names: {
+      tr: 'Caro-Kann Savunması: Klasik Varyant',
+      en: 'Caro-Kann Defense: Classical Variation',
+      ar: 'دفاع كارو-كان: التفريع الكلاسيكي',
+      ru: 'Защита Каро-Канн: классический вариант',
+      zh: '卡罗-康防御：古典变例',
+      de: 'Caro-Kann: Klassische Variante',
+    },
+  },
+  {
+    uci: 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7',
+    eco: 'D60',
+    names: {
+      tr: 'Vezir Gambiti (Reddedilmiş): Ortodoks Savunma',
+      en: "Queen's Gambit Declined: Orthodox Defense",
+      ar: 'غامبت الوزير المرفوض: الدفاع الأرثوذكسي',
+      ru: 'Отказанный ферзевый гамбит: ортодоксальная защита',
+      zh: '后翼弃兵拒受：正统防御',
+      de: 'Abgelehntes Damengambit: Orthodoxe Verteidigung',
+    },
+  },
+  {
+    uci: 'd2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3',
+    eco: 'D15',
+    names: {
+      tr: 'Slav Savunması: Ana Varyant',
+      en: 'Slav Defense: Main Line',
+      ar: 'الدفاع السلافي: الخط الرئيسي',
+      ru: 'Славянская защита: основной вариант',
+      zh: '斯拉夫防御：主变例',
+      de: 'Slawische Verteidigung: Hauptvariante',
+    },
+  },
+  {
+    uci: 'd2d4 g8f6 c2c4 e7e6 g2g3',
+    eco: 'E00',
+    names: {
+      tr: 'Katalan Açılışı',
+      en: 'Catalan Opening',
+      ar: 'الافتتاح الكتالوني',
+      ru: 'Каталонское начало',
+      zh: '加泰罗尼亚开局',
+      de: 'Katalanische Eröffnung',
+    },
+  },
+  {
+    uci: 'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8',
+    eco: 'E90',
+    names: {
+      tr: 'Şah Hint Savunması: Klasik Varyant',
+      en: "King's Indian Defense: Classical Variation",
+      ar: 'الدفاع الهندي للملك: التفريع الكلاسيكي',
+      ru: 'Староиндийская защита: классический вариант',
+      zh: '王翼印度防御：古典变例',
+      de: 'Königsindische Verteidigung: Klassische Variante',
+    },
+  },
 ];
 
 // Sort longest UCI sequence first for deterministic longest-prefix matching
@@ -530,7 +676,7 @@ export function detectChessOpening(
 ): OpeningMatch | null {
   if (moves.length === 0) return null;
   const sequence = moves
-    .slice(0, 14)
+    .slice(0, 20)
     .map((m) => m.uci.slice(0, 4))
     .join(' ');
 
@@ -539,8 +685,31 @@ export function detectChessOpening(
       return {
         eco: entry.eco,
         name: entry.names[lang] ?? entry.names.en,
+        bookPlyCount: entry.uci.split(' ').length,
       };
     }
   }
   return null;
+}
+
+/**
+ * Matches the longest known ECO opening prefix from a SAN move array (e.g. live GameStateDTO.moves).
+ */
+export function detectChessOpeningFromSan(
+  sanMoves: string[],
+  lang: LanguageCode,
+): OpeningMatch | null {
+  if (sanMoves.length === 0) return null;
+  const chess = new Chess();
+  const uciList: Array<{ uci: string }> = [];
+  for (const san of sanMoves.slice(0, 20)) {
+    try {
+      const m = chess.move(san);
+      if (!m) break;
+      uciList.push({ uci: `${m.from}${m.to}` });
+    } catch {
+      break;
+    }
+  }
+  return detectChessOpening(uciList, lang);
 }

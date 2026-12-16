@@ -34,6 +34,12 @@ const CLASSIFICATION_META: Record<
   MoveClassification,
   { badge: string; labelKey: TranslationKey; pillClass: string; textClass: string }
 > = {
+  book: {
+    badge: '📖',
+    labelKey: 'clsBook',
+    pillClass: 'bg-amber-600/20 text-amber-200 border-amber-500/40',
+    textClass: 'text-amber-300',
+  },
   best: {
     badge: '★',
     labelKey: 'clsBest',
@@ -510,7 +516,7 @@ export function GameReviewPage({
 
           {fullAnalysis?.usedEngine && (
             <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-slate-800 pt-3 text-[11px]">
-              {(['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'] as const).map(
+              {(['book', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'] as const).map(
                 (cls) => {
                   const meta = CLASSIFICATION_META[cls];
                   const wCount = fullAnalysis.summary.w[cls];

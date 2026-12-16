@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { evaluateFenPawns } from './bot-ai.ts';
+import { detectChessOpening } from './openings.ts';
 
 export interface StockfishEvaluation {
   /** Evaluation percentage for White (0..100) for the eval bar width */
@@ -291,6 +292,7 @@ export class StockfishAnalyzer {
 }
 
 export type MoveClassification =
+  | 'book'
   | 'best'
   | 'excellent'
   | 'good'
@@ -326,6 +328,7 @@ interface RawPosEval {
 
 function emptyCounts(): Record<MoveClassification, number> {
   return {
+    book: 0,
     best: 0,
     excellent: 0,
     good: 0,
@@ -408,6 +411,11 @@ export async function runFullGameAnalysis(
   const fens = [initialFen, ...moves.map((m) => m.fenAfter)];
   const total = fens.length;
 
+  const isStandardStart = initialFen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+  const bookPlyCount = isStandardStart
+    ? (detectChessOpening(moves, 'en')?.bookPlyCount ?? 0)
+    : 0;
+
   let worker: Worker | null = null;
   let usedEngine = false;
   const evals: RawPosEval[] = [];
@@ -426,13 +434,16 @@ export async function runFullGameAnalysis(
       if (!prev || !next) break;
       const move = moves[i]!;
       const moverIsWhite = move.ply % 2 === 1;
-      const { classification, accuracy } = classifyMove(
-        move.uci,
-        prev.bestMoveUci,
-        prev.cpFromWhite,
-        next.cpFromWhite,
-        moverIsWhite,
-      );
+      const isBook = move.ply <= bookPlyCount;
+      const { classification, accuracy } = isBook
+        ? { classification: 'book' as const, accuracy: 100 }
+        : classifyMove(
+            move.uci,
+            prev.bestMoveUci,
+            prev.cpFromWhite,
+            next.cpFromWhite,
+            moverIsWhite,
+          );
       const bestMoveSan =
         prev.bestMoveUci && prev.bestMoveUci !== '(none)'
           ? uciToSanLine(fens[i]!, [prev.bestMoveUci], 1)[0] ?? null

@@ -10,6 +10,7 @@ import type {
 } from '@chessing/shared';
 import {
   ArrowLeft,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -26,6 +27,7 @@ import {
 import { useBoardStyles } from '../lib/board-styles.ts';
 import { computeMaterialAndCaptures, useFocusMode } from '../lib/chess-material.ts';
 import { useI18n } from '../lib/i18n.tsx';
+import { detectChessOpeningFromSan } from '../lib/openings.ts';
 import type { TypedClientSocket } from '../lib/socket.ts';
 import { playChessSound, playSoundForSan } from '../lib/sound.ts';
 import type { ThemePalette } from '../lib/theme.ts';
@@ -62,7 +64,7 @@ export function GameRoomPage({
   onExit,
   onReviewGame,
 }: GameRoomPageProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const { pieceSet } = useBoardStyles();
   const [focusMode, setFocusMode] = useFocusMode();
   const [game, setGame] = useState<GameStateDTO | null>(null);
@@ -251,6 +253,11 @@ export function GameRoomPage({
     }
     return { fen: replay.fen(), lastMove: histLastMove, ply: clamped };
   }, [game, viewPly]);
+
+  const liveOpening = useMemo(
+    () => detectChessOpeningFromSan(game?.moves ?? [], lang),
+    [game?.moves, lang],
+  );
 
   if (!game) {
     return (
@@ -531,6 +538,19 @@ export function GameRoomPage({
               <Flag className="h-4 w-4" />
               {t('resign')}
             </button>
+          </div>
+        )}
+
+        {/* Desktop-Only Live Opening & Variation Banner (hidden on mobile & in Focus Mode) */}
+        {!focusMode && liveOpening && (
+          <div
+            className={`hidden items-center gap-2 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} px-4 py-2.5 text-xs lg:flex`}
+          >
+            <BookOpen className="h-4 w-4 shrink-0 text-[#10b981]" />
+            <span dir="ltr" className="font-mono-tabular font-extrabold text-[#10b981]">
+              {liveOpening.eco}
+            </span>
+            <span className="truncate font-semibold text-slate-200">{liveOpening.name}</span>
           </div>
         )}
 
