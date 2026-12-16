@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   TIME_CONTROLS,
   type ChallengeDTO,
@@ -230,74 +230,111 @@ export function LobbyPage({
 
   const followingSet = new Set(follows?.following.map((u) => u.username) ?? []);
 
+  const groupedTimeControls = useMemo(() => {
+    const categories = ['BULLET', 'BLITZ', 'RAPID'] as const;
+    return categories.map((cat) => ({
+      category: cat,
+      rating: profile.ratings.find((r) => r.category === cat)?.rating ?? 1200,
+      items: TIME_CONTROLS.filter((tc) => tc.category === cat),
+    }));
+  }, [profile.ratings]);
+
+  const activeTcDef = TIME_CONTROLS.find((tc) => tc.id === selectedTc) ?? TIME_CONTROLS[2];
+  const activeCatRating =
+    profile.ratings.find((r) => r.category === activeTcDef.category)?.rating ?? 1200;
+
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 px-6 py-8 lg:grid-cols-[1.2fr_0.8fr]">
-      {/* Left: Single-Page Time Control & Match Search */}
+    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.15fr_0.85fr]">
+      {/* Left: Category-Grouped Time Control & Match Search */}
       <section
-        className={`flex flex-col justify-between rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-6`}
+        className={`flex flex-col justify-between rounded-3xl border ${theme.borderClass} ${theme.surfaceClass} p-6 shadow-xl`}
       >
         <div className="space-y-6">
           <div>
-            <h1 className="text-2xl font-bold text-white sm:text-3xl">
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               {t('lobbyTitle')}
             </h1>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-slate-400">
               {t('lobbySubtitle')}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {TIME_CONTROLS.map((tc) => {
-              const active = tc.id === selectedTc;
-              return (
-                <button
-                  key={tc.id}
-                  type="button"
-                  disabled={searching}
-                  onClick={() => setSelectedTc(tc.id)}
-                  className={`group rounded-2xl border p-5 text-left transition ${
-                    active
-                      ? 'border-[#10b981] bg-[#10b981]/15 text-white ring-1 ring-[#10b981]/40'
-                      : `${theme.borderClass} ${theme.elevatedClass} text-slate-200 hover:border-slate-500`
-                  } disabled:opacity-60`}
-                >
-                  <div
-                    className={`flex items-center gap-1.5 text-[11px] font-bold ${
-                      active ? 'text-[#10b981]' : 'text-slate-400'
-                    }`}
-                  >
-                    {tc.category === 'BULLET' ? (
-                      <Zap className="h-3.5 w-3.5" />
-                    ) : tc.category === 'BLITZ' ? (
-                      <Flame className="h-3.5 w-3.5" />
+          <div className="space-y-4">
+            {groupedTimeControls.map((group) => (
+              <div key={group.category} className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-300">
+                    {group.category === 'BULLET' ? (
+                      <Zap className="h-3.5 w-3.5 text-amber-400" />
+                    ) : group.category === 'BLITZ' ? (
+                      <Flame className="h-3.5 w-3.5 text-[#10b981]" />
                     ) : (
-                      <Clock className="h-3.5 w-3.5" />
+                      <Clock className="h-3.5 w-3.5 text-sky-400" />
                     )}
-                    <span>{tc.category}</span>
+                    <span>{group.category}</span>
                   </div>
-                  <div className="font-mono-tabular mt-1 text-2xl font-bold">{tc.id}</div>
-                  <div className="mt-1 text-xs text-zinc-400">
-                    {tc.baseMs / 60_000} {t('minShort')}
-                    {tc.incrementMs > 0 ? ` + ${tc.incrementMs / 1000} ${t('secShort')}` : ''}
-                  </div>
-                </button>
-              );
-            })}
+                  <span className="font-mono-tabular text-xs font-semibold text-slate-400">
+                    ELO {group.rating}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {group.items.map((tc) => {
+                    const active = tc.id === selectedTc;
+                    return (
+                      <button
+                        key={tc.id}
+                        type="button"
+                        disabled={searching}
+                        onClick={() => setSelectedTc(tc.id)}
+                        className={`group flex items-center justify-between rounded-2xl border px-5 py-4 text-left transition ${
+                          active
+                            ? 'border-[#10b981] bg-[#10b981]/15 text-white ring-1 ring-[#10b981]/40'
+                            : `${theme.borderClass} ${theme.elevatedClass} text-slate-200 hover:border-slate-500`
+                        } disabled:opacity-60`}
+                      >
+                        <div>
+                          <div className="font-mono-tabular text-2xl font-extrabold">{tc.id}</div>
+                          <div className="mt-0.5 text-xs text-slate-400">
+                            {tc.baseMs / 60_000} {t('minShort')}
+                            {tc.incrementMs > 0 ? ` + ${tc.incrementMs / 1000} ${t('secShort')}` : ''}
+                          </div>
+                        </div>
+                        <span
+                          className={`h-3 w-3 rounded-full border transition ${
+                            active
+                              ? 'border-[#10b981] bg-[#10b981] shadow-[0_0_10px_rgba(16,185,129,0.7)]'
+                              : 'border-slate-600 bg-transparent'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
 
           {statusMsg && (
-            <div className="rounded-xl border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-4 py-2.5 text-xs text-[#86EFAC]">
+            <div className="rounded-xl border border-[#10b981]/30 bg-[#10b981]/10 px-4 py-2.5 text-xs text-[#34d399]">
               {statusMsg}
             </div>
           )}
         </div>
 
         <div className="mt-8 space-y-3">
+          <div className="flex items-center justify-between rounded-2xl border border-slate-700/80 bg-[#0f172a]/70 px-4 py-2.5 text-xs">
+            <span className="font-semibold text-slate-300">
+              {activeTcDef.category} • <span className="font-mono-tabular text-white">{selectedTc}</span>
+            </span>
+            <span className="font-mono-tabular font-bold text-[#10b981]">ELO {activeCatRating}</span>
+          </div>
+
           <button
             type="button"
             disabled={joiningQueue}
             onClick={handleToggleSearch}
-            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#4ADE80] px-6 py-4 text-base font-extrabold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#10b981] px-6 py-4 text-base font-extrabold text-[#05140A] shadow-lg transition hover:bg-[#34d399] disabled:opacity-60"
           >
             <Swords className="h-5 w-5" />
             {searching
@@ -308,7 +345,7 @@ export function LobbyPage({
           <button
             type="button"
             onClick={onOpenPractice}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} px-6 py-3 text-sm font-bold text-[#4ADE80] transition hover:border-[#4ADE80]`}
+            className={`flex w-full items-center justify-center gap-2 rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} px-6 py-3 text-sm font-bold text-[#10b981] transition hover:border-[#10b981]`}
           >
             {t('practiceCta')}
           </button>
@@ -319,8 +356,8 @@ export function LobbyPage({
       <aside className="space-y-5">
         {/* Incoming Friend Challenges */}
         {challenges.incoming.length > 0 && (
-          <div className="rounded-2xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 p-5">
-            <h2 className="mb-3 text-sm font-bold text-[#4ADE80]">{t('incomingChallenges')}</h2>
+          <div className="rounded-2xl border border-[#10b981]/40 bg-[#10b981]/10 p-5">
+            <h2 className="mb-3 text-sm font-bold text-[#10b981]">{t('incomingChallenges')}</h2>
             <div className="space-y-2.5">
               {challenges.incoming.map((c) => (
                 <div
@@ -329,9 +366,9 @@ export function LobbyPage({
                 >
                   <div>
                     <div className="text-sm font-bold text-white">{c.from.username}</div>
-                    <div className="text-xs text-zinc-400">
+                    <div className="text-xs text-slate-400">
                       {c.timeControl} • {c.from.rating} ELO •{' '}
-                      <span className={c.isRated ? 'text-[#4ADE80]' : 'text-zinc-300'}>
+                      <span className={c.isRated ? 'text-[#10b981]' : 'text-slate-300'}>
                         {c.isRated ? t('ratedMatch') : t('unratedMatch')}
                       </span>
                     </div>
@@ -340,14 +377,14 @@ export function LobbyPage({
                     <button
                       type="button"
                       onClick={() => void handleRespondChallenge(c.id, true)}
-                      className="rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
+                      className="rounded-lg bg-[#10b981] px-3 py-1.5 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
                     >
                       {t('accept')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleRespondChallenge(c.id, false)}
-                      className="rounded-lg bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300"
+                      className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -361,15 +398,15 @@ export function LobbyPage({
         {/* Private Invite Room */}
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Link2 className="h-4 w-4 text-[#4ADE80]" />
+            <Link2 className="h-4 w-4 text-[#10b981]" />
             {t('privateInviteRoom')}
           </h2>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-slate-400">
             {t('privateInviteDesc')}
           </p>
 
           <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-zinc-400">
+            <span className="text-[11px] font-semibold text-slate-400">
               {t('friendMatchTypeLabel')}
             </span>
             <div className={`inline-flex rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-0.5`}>
@@ -378,8 +415,8 @@ export function LobbyPage({
                 onClick={() => setFriendMatchRated(true)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                   friendMatchRated
-                    ? 'bg-[#4ADE80] text-[#05140A]'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'bg-[#10b981] text-[#05140A]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {t('ratedMatch')}
@@ -389,8 +426,8 @@ export function LobbyPage({
                 onClick={() => setFriendMatchRated(false)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                   !friendMatchRated
-                    ? 'bg-[#4ADE80] text-[#05140A]'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'bg-[#10b981] text-[#05140A]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {t('unratedMatch')}
@@ -401,7 +438,7 @@ export function LobbyPage({
           <button
             type="button"
             onClick={() => void handleCreateInvite()}
-            className="mt-3 w-full rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+            className="mt-3 w-full rounded-xl bg-[#10b981] py-2.5 text-xs font-bold text-[#05140A] transition hover:bg-[#34d399]"
           >
             {t('createInviteCode', { tc: selectedTc })}
           </button>
@@ -410,7 +447,7 @@ export function LobbyPage({
             <div
               className={`mt-3 flex items-center justify-between rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3.5 py-2`}
             >
-              <span className="font-mono-tabular text-sm font-bold text-[#4ADE80]">
+              <span className="font-mono-tabular text-sm font-bold text-[#10b981]">
                 {invite.inviteCode}
               </span>
               <button
@@ -420,9 +457,9 @@ export function LobbyPage({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}
-                className="inline-flex items-center gap-1 text-xs text-zinc-300 hover:text-white"
+                className="inline-flex items-center gap-1 text-xs text-slate-300 hover:text-white"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#4ADE80]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-[#10b981]" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? t('copied') : t('copy')}
               </button>
             </div>
@@ -434,12 +471,12 @@ export function LobbyPage({
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               placeholder={t('invitePlaceholder')}
-              className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
+              className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#10b981]`}
             />
             <button
               type="button"
               onClick={() => void handleJoinInvite()}
-              className="rounded-xl bg-[#4ADE80] px-4 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+              className="rounded-xl bg-[#10b981] px-4 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#34d399]"
             >
               {t('join')}
             </button>
@@ -449,7 +486,7 @@ export function LobbyPage({
         {/* Friends & Follow Search */}
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Users className="h-4 w-4 text-[#4ADE80]" />
+            <Users className="h-4 w-4 text-[#10b981]" />
             {t('friendsAndFollows')}
           </h2>
 
@@ -460,12 +497,12 @@ export function LobbyPage({
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void handleSearchSubmit()}
               placeholder={t('searchPlayerPlaceholder')}
-              className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#4ADE80]`}
+              className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3 py-2 text-xs text-white outline-none focus:border-[#10b981]`}
             />
             <button
               type="button"
               onClick={() => void handleSearchSubmit()}
-              className="rounded-xl bg-[#4ADE80] px-3 py-2 text-xs font-bold text-[#05140A]"
+              className="rounded-xl bg-[#10b981] px-3 py-2 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
               aria-label={t('friendsSearchBtn')}
             >
               <Search className="h-4 w-4" />
@@ -484,7 +521,7 @@ export function LobbyPage({
                     <button
                       type="button"
                       onClick={() => onOpenProfile(u.username)}
-                      className="text-xs font-semibold text-white hover:text-[#4ADE80]"
+                      className="text-xs font-semibold text-white hover:text-[#10b981]"
                     >
                       {u.username}
                     </button>
@@ -492,7 +529,7 @@ export function LobbyPage({
                       <button
                         type="button"
                         onClick={() => void handleFollowToggle(u.username, isFol)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80] px-2.5 py-1 text-[11px] font-bold text-[#05140A]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#10b981] px-2.5 py-1 text-[11px] font-bold text-[#05140A] hover:bg-[#34d399]"
                       >
                         <UserPlus className="h-3 w-3" />
                         {isFol ? t('followingBtn') : t('followBtn')}
@@ -500,7 +537,7 @@ export function LobbyPage({
                       <button
                         type="button"
                         onClick={() => void handleSendChallenge(u.username)}
-                        className="rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-[#4ADE80]"
+                        className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-[#10b981] hover:bg-slate-700"
                       >
                         {t('challengeBtn')}
                       </button>
@@ -512,7 +549,7 @@ export function LobbyPage({
           )}
 
           <div className="mt-4 space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {t('friendsSummary', {
                 friends: follows?.friends.length ?? 0,
                 following: follows?.following.length ?? 0,
@@ -528,22 +565,22 @@ export function LobbyPage({
                   onClick={() => onOpenProfile(u.username)}
                   className="text-left"
                 >
-                  <div className="text-xs font-bold text-white hover:text-[#4ADE80]">
+                  <div className="text-xs font-bold text-white hover:text-[#10b981]">
                     {u.username}{' '}
                     {u.isMutualFriend && (
-                      <span className="ml-1 rounded bg-[#4ADE80]/15 px-1.5 py-0.5 text-[10px] text-[#4ADE80]">
+                      <span className="ml-1 rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[10px] text-[#10b981]">
                         {t('friendBadge')}
                       </span>
                     )}
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-zinc-400">
+                  <div className="font-mono-tabular text-[11px] text-slate-400">
                     {t('bestShort', { rating: u.bestRating })}
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleSendChallenge(u.username)}
-                  className="rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
+                  className="rounded-lg bg-[#10b981] px-3 py-1.5 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
                 >
                   {t('requestMatch')}
                 </button>
@@ -556,13 +593,13 @@ export function LobbyPage({
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-white">
-              <Eye className="h-4 w-4 text-[#4ADE80]" />
+              <Eye className="h-4 w-4 text-[#10b981]" />
               {t('liveGamesTitle')}
             </h2>
             <button
               type="button"
               onClick={() => void refreshSocial()}
-              className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
               aria-label="Refresh"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -570,7 +607,7 @@ export function LobbyPage({
           </div>
 
           {liveGames.length === 0 ? (
-            <p className="mt-2 text-xs text-zinc-500">{t('noLiveGames')}</p>
+            <p className="mt-2 text-xs text-slate-500">{t('noLiveGames')}</p>
           ) : (
             <div className="mt-3 space-y-2">
               {liveGames.slice(0, 5).map((g) => (
@@ -582,7 +619,7 @@ export function LobbyPage({
                     <div className="truncate text-xs font-bold text-white">
                       {g.white.username} vs {g.black.username}
                     </div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-[11px] text-slate-400">
                       {g.timeControl} • {t('movesCount', { count: g.moveCount })} •{' '}
                       {t('spectatorsCount', { count: g.spectatorCount })}
                     </div>
@@ -590,7 +627,7 @@ export function LobbyPage({
                   <button
                     type="button"
                     onClick={() => onGameReady(g.gameId, 'w')}
-                    className="rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
+                    className="rounded-lg bg-[#10b981] px-3 py-1.5 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
                   >
                     {t('watchBtn')}
                   </button>
@@ -602,7 +639,7 @@ export function LobbyPage({
 
         {/* Theme Switcher */}
         <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
-          <div className="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-400">
+          <div className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
             {t('backgroundTheme')}
           </div>
           <div className="flex items-center gap-3">
@@ -613,7 +650,7 @@ export function LobbyPage({
                 title={t(item.labelKey)}
                 onClick={() => onSelectTheme(item.id)}
                 className={`h-9 w-9 rounded-full border-2 transition ${
-                  theme.id === item.id ? 'scale-110 border-[#4ADE80]' : 'border-zinc-600'
+                  theme.id === item.id ? 'scale-110 border-[#10b981]' : 'border-slate-600'
                 }`}
                 style={{ backgroundColor: item.swatchHex }}
                 aria-label={t(item.labelKey)}
@@ -632,33 +669,33 @@ export function LobbyPage({
           aria-label={t('matchmakingWaitTitle')}
         >
           <div
-            className={`w-full max-w-md rounded-3xl border border-[#4ADE80]/40 ${theme.surfaceClass} p-8 text-center shadow-2xl`}
+            className={`w-full max-w-md rounded-3xl border border-[#10b981]/40 ${theme.surfaceClass} p-8 text-center shadow-2xl`}
           >
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#4ADE80]/40 bg-[#4ADE80]/10">
-              <Swords className="h-8 w-8 animate-pulse text-[#4ADE80]" />
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#10b981]/40 bg-[#10b981]/10">
+              <Swords className="h-8 w-8 animate-pulse text-[#10b981]" />
             </div>
             <h2 className="text-xl font-extrabold text-white">{t('matchmakingWaitTitle')}</h2>
-            <p className="mt-1.5 text-xs text-zinc-400">{t('matchmakingWaitSubtitle')}</p>
+            <p className="mt-1.5 text-xs text-slate-400">{t('matchmakingWaitSubtitle')}</p>
 
             <div className="mt-6 grid grid-cols-3 gap-2.5">
               <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-3`}>
-                <div className="text-[10px] font-bold uppercase text-zinc-400">TC</div>
-                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-[#4ADE80]">
+                <div className="text-[10px] font-bold uppercase text-slate-400">TC</div>
+                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-[#10b981]">
                   {searchingTc}
                 </div>
               </div>
               <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-3`}>
-                <div className="text-[10px] font-bold uppercase text-zinc-400">{t('durationLabel')}</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">{t('durationLabel')}</div>
                 <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-white">
                   {String(Math.floor(waitSec / 60)).padStart(2, '0')}:
                   {String(waitSec % 60).padStart(2, '0')}
                 </div>
               </div>
               <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-3`}>
-                <div className="text-[10px] font-bold uppercase text-zinc-400">
+                <div className="text-[10px] font-bold uppercase text-slate-400">
                   {t('matchmakingEloRange')}
                 </div>
-                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-zinc-200">
+                <div className="font-mono-tabular mt-0.5 text-sm font-extrabold text-slate-200">
                   {waitSec < 5
                     ? '±50'
                     : waitSec < 15
