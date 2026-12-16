@@ -334,6 +334,12 @@ const tr = {
   boardThemeBlue: 'Okyanus Mavi',
   boardThemeEmerald: 'Gece Zümrüt',
   boardThemeObsidian: 'Karbon Gri',
+  focusModeBtn: 'Odak Modu',
+  focusModeActive: 'Odak Modu Açık',
+  focusModeOpponent: 'Rakip',
+  chooseColorLabel: 'Taraf Seçimi',
+  colorRandom: 'Rastgele',
+  backToLiveBtn: 'Canlıya Dön',
 } as const;
 
 export type TranslationKey = keyof typeof tr;
@@ -641,6 +647,12 @@ const en: Messages = {
   boardThemeBlue: 'Ocean Blue',
   boardThemeEmerald: 'Dark Emerald',
   boardThemeObsidian: 'Carbon Slate',
+  focusModeBtn: 'Focus Mode',
+  focusModeActive: 'Focus Mode On',
+  focusModeOpponent: 'Opponent',
+  chooseColorLabel: 'Choose Side',
+  colorRandom: 'Random',
+  backToLiveBtn: 'Back to Live',
 };
 
 const ar: Messages = {
@@ -944,6 +956,12 @@ const ar: Messages = {
   boardThemeBlue: 'أزرق محيطي',
   boardThemeEmerald: 'زمردي داكن',
   boardThemeObsidian: 'رمادي كربوني',
+  focusModeBtn: 'وضع التركيز',
+  focusModeActive: 'وضع التركيز مفعّل',
+  focusModeOpponent: 'الخصم',
+  chooseColorLabel: 'اختر اللون',
+  colorRandom: 'عشوائي',
+  backToLiveBtn: 'العودة للبث المباشر',
 };
 
 const ru: Messages = {
@@ -1248,6 +1266,12 @@ const ru: Messages = {
   boardThemeBlue: 'Океанский синий',
   boardThemeEmerald: 'Тёмный изумруд',
   boardThemeObsidian: 'Карбоновый серый',
+  focusModeBtn: 'Режим фокуса',
+  focusModeActive: 'Режим фокуса вкл',
+  focusModeOpponent: 'Соперник',
+  chooseColorLabel: 'Выбор цвета',
+  colorRandom: 'Случайно',
+  backToLiveBtn: 'К текущей позиции',
 };
 
 const zh: Messages = {
@@ -1550,6 +1574,12 @@ const zh: Messages = {
   boardThemeBlue: '海洋蓝灰',
   boardThemeEmerald: '暗夜祖母绿',
   boardThemeObsidian: '碳灰岩板',
+  focusModeBtn: '专注模式',
+  focusModeActive: '专注模式已开启',
+  focusModeOpponent: '对手',
+  chooseColorLabel: '选择执棋方',
+  colorRandom: '随机',
+  backToLiveBtn: '回到实时对局',
 };
 
 const de: Messages = {
@@ -1855,6 +1885,12 @@ const de: Messages = {
   boardThemeBlue: 'Ozeanblau',
   boardThemeEmerald: 'Dunkelsmaragd',
   boardThemeObsidian: 'Karbon-Schiefer',
+  focusModeBtn: 'Fokusmodus',
+  focusModeActive: 'Fokusmodus ein',
+  focusModeOpponent: 'Gegner',
+  chooseColorLabel: 'Farbe wählen',
+  colorRandom: 'Zufällig',
+  backToLiveBtn: 'Zurück zum Live-Spiel',
 };
 
 const DICTIONARIES: Record<LanguageCode, Messages> = {

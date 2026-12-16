@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Square } from 'chess.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess, type Square } from 'chess.js';
 import type {
   ChatMessageDTO,
   GameEndedDTO,
@@ -8,12 +8,29 @@ import type {
   PromotionPiece,
   UserProfileDTO,
 } from '@chessing/shared';
-import { ArrowLeft, Eye, Flag, Handshake, MessageSquare, Microscope, Send, WifiOff } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Eye,
+  EyeOff,
+  Flag,
+  Handshake,
+  MessageSquare,
+  Microscope,
+  Send,
+  WifiOff,
+} from 'lucide-react';
+import { useBoardStyles } from '../lib/board-styles.ts';
+import { computeMaterialAndCaptures, useFocusMode } from '../lib/chess-material.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import type { TypedClientSocket } from '../lib/socket.ts';
 import { playChessSound, playSoundForSan } from '../lib/sound.ts';
 import type { ThemePalette } from '../lib/theme.ts';
 import { ChessBoardInteractive } from './ChessBoardInteractive.tsx';
+import { ChessPieceSvg } from './ChessPieceSvg.tsx';
 import { MatchResultModal } from './MatchResultModal.tsx';
 
 interface GameRoomPageProps {
@@ -23,31 +40,6 @@ interface GameRoomPageProps {
   theme: ThemePalette;
   onExit: () => void;
   onReviewGame: (gameId: string) => void;
-}
-
-const PIECE_SCORE: Record<string, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-};
-
-function computeMaterialLead(fen: string): { whiteLead: number; blackLead: number } {
-  const boardPart = fen.split(' ')[0] ?? '';
-  let w = 0;
-  let b = 0;
-  for (const ch of boardPart) {
-    const lower = ch.toLowerCase();
-    const val = PIECE_SCORE[lower];
-    if (!val) continue;
-    if (ch >= 'A' && ch <= 'Z') w += val;
-    else b += val;
-  }
-  return {
-    whiteLead: Math.max(0, w - b),
-    blackLead: Math.max(0, b - w),
-  };
 }
 
 function formatClock(ms: number): string {
@@ -71,10 +63,13 @@ export function GameRoomPage({
   onReviewGame,
 }: GameRoomPageProps) {
   const { t } = useI18n();
+  const { pieceSet } = useBoardStyles();
+  const [focusMode, setFocusMode] = useFocusMode();
   const [game, setGame] = useState<GameStateDTO | null>(null);
   const [ended, setEnded] = useState<GameEndedDTO | null>(null);
   const [showResultModal, setShowResultModal] = useState(false);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [viewPly, setViewPly] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [incomingDrawFrom, setIncomingDrawFrom] = useState<'w' | 'b' | null>(null);
   const [disconnectDeadline, setDisconnectDeadline] = useState<number | null>(null);
@@ -120,6 +115,7 @@ export function GameRoomPage({
           : prev,
       );
       setLastMove({ from: m.uci.slice(0, 2) as Square, to: m.uci.slice(2, 4) as Square });
+      setViewPly(null);
       setLastSyncAt(Date.now());
       setIncomingDrawFrom(null);
       setErrorMsg(null);
@@ -236,14 +232,34 @@ export function GameRoomPage({
     }
   }, [isMyLowTime, myRemainingClock]);
 
+  const historySnapshot = useMemo(() => {
+    if (!game || viewPly === null) return null;
+    const clamped = Math.max(0, Math.min(viewPly, game.moves.length));
+    const replay = new Chess();
+    let histLastMove: { from: Square; to: Square } | null = null;
+    for (let i = 0; i < clamped; i += 1) {
+      const san = game.moves[i];
+      if (!san) break;
+      try {
+        const applied = replay.move(san);
+        if (i === clamped - 1 && applied) {
+          histLastMove = { from: applied.from, to: applied.to };
+        }
+      } catch {
+        break;
+      }
+    }
+    return { fen: replay.fen(), lastMove: histLastMove, ply: clamped };
+  }, [game, viewPly]);
+
   if (!game) {
     return (
       <div className="mx-auto max-w-4xl px-6 py-12 text-center">
-        <p className="text-sm text-zinc-300">{errorMsg ?? t('connectingRoom')}</p>
+        <p className="text-sm text-slate-300">{errorMsg ?? t('connectingRoom')}</p>
         <button
           type="button"
           onClick={onExit}
-          className="mt-4 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A]"
+          className="mt-4 rounded-xl bg-[#10b981] px-5 py-2 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
         >
           {t('backToLobby')}
         </button>
@@ -268,36 +284,66 @@ export function GameRoomPage({
     setChatInput('');
   }
 
+  const displayFen = historySnapshot ? historySnapshot.fen : game.fen;
+  const displayLastMove = historySnapshot ? historySnapshot.lastMove : lastMove;
+  const isViewingHistory = historySnapshot !== null && historySnapshot.ply < game.moves.length;
+
   const topPlayer = myColor === 'b' ? game.white : game.black;
   const bottomPlayer = myColor === 'b' ? game.black : game.white;
   const topClock = myColor === 'b' ? whiteClock : blackClock;
   const bottomClock = myColor === 'b' ? blackClock : whiteClock;
   const topActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'w' : 'b');
   const bottomActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'b' : 'w');
-  const { whiteLead, blackLead } = computeMaterialLead(game.fen);
+
+  const { whiteLead, blackLead, capturedByWhite, capturedByBlack } =
+    computeMaterialAndCaptures(displayFen);
   const topLead = myColor === 'b' ? whiteLead : blackLead;
   const bottomLead = myColor === 'b' ? blackLead : whiteLead;
+  const topCaptured = myColor === 'b' ? capturedByWhite : capturedByBlack;
+  const bottomCaptured = myColor === 'b' ? capturedByBlack : capturedByWhite;
+  const topCapturedColor: 'w' | 'b' = myColor === 'b' ? 'b' : 'w';
+  const bottomCapturedColor: 'w' | 'b' = myColor === 'b' ? 'w' : 'b';
+
+  const hideOpponentIdentity = focusMode && !isSpectator;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      {/* Left: 3D Chessboard + Clocks */}
+      {/* Left: Chessboard + Clocks */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             {t('backToLobby')}
           </button>
 
-          {isSpectator && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4ADE80]/15 px-3 py-1 text-xs font-bold text-[#4ADE80]">
-              <Eye className="h-3.5 w-3.5" />
-              {t('spectatorMode')}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {!isSpectator && (
+              <button
+                type="button"
+                onClick={() => setFocusMode(!focusMode)}
+                aria-pressed={focusMode}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  focusMode
+                    ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
+                    : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                {focusMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {focusMode ? t('focusModeActive') : t('focusModeBtn')}
+              </button>
+            )}
+
+            {isSpectator && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10b981]/15 px-3 py-1 text-xs font-bold text-[#10b981]">
+                <Eye className="h-3.5 w-3.5" />
+                {t('spectatorMode')}
+              </span>
+            )}
+          </div>
         </div>
 
         {reconnectRemainingSec !== null && (
@@ -310,14 +356,31 @@ export function GameRoomPage({
         {/* Top Player Bar */}
         <div
           className={`flex items-center justify-between rounded-xl border ${
-            topActive ? 'border-[#4ADE80]' : theme.borderClass
+            topActive ? 'border-[#10b981]' : theme.borderClass
           } ${theme.surfaceClass} px-4 py-2.5`}
         >
-          <div>
-            <span className="text-sm font-bold text-white">{topPlayer.username}</span>
-            <span className="ml-2 text-xs text-slate-400">({topPlayer.rating})</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold text-white">
+              {hideOpponentIdentity ? t('focusModeOpponent') : topPlayer.username}
+            </span>
+            <span className="font-mono-tabular text-xs text-slate-400">
+              ({hideOpponentIdentity ? '••••' : topPlayer.rating})
+            </span>
+            {topCaptured.length > 0 && (
+              <div className="flex items-center -space-x-1">
+                {topCaptured.map((pt, i) => (
+                  <ChessPieceSvg
+                    key={`${pt}-${i}`}
+                    color={topCapturedColor}
+                    type={pt}
+                    pieceSet={pieceSet}
+                    className="h-4 w-4"
+                  />
+                ))}
+              </div>
+            )}
             {topLead > 0 && (
-              <span className="font-mono-tabular ml-2 rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[11px] font-bold text-[#10b981]">
+              <span className="font-mono-tabular rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[11px] font-bold text-[#10b981]">
                 +{topLead}
               </span>
             )}
@@ -327,8 +390,8 @@ export function GameRoomPage({
               topActive
                 ? topClock < 10_000
                   ? 'bg-red-500 text-white'
-                  : 'bg-[#4ADE80] text-[#05140A]'
-                : 'bg-zinc-900 text-zinc-300'
+                  : 'bg-[#10b981] text-[#05140A]'
+                : 'bg-slate-900 text-slate-300'
             }`}
           >
             {formatClock(topClock)}
@@ -336,25 +399,38 @@ export function GameRoomPage({
         </div>
 
         <ChessBoardInteractive
-          fen={game.fen}
+          fen={displayFen}
           playerColor={myColor}
-          interactive={!isSpectator && game.status === 'ACTIVE' && !ended}
-          allowPremove={!isSpectator && game.status === 'ACTIVE' && !ended}
-          lastMove={lastMove}
+          interactive={!isSpectator && !isViewingHistory && game.status === 'ACTIVE' && !ended}
+          allowPremove={!isSpectator && !isViewingHistory && game.status === 'ACTIVE' && !ended}
+          lastMove={displayLastMove}
           onMove={handleMove}
         />
 
         {/* Bottom Player Bar */}
         <div
           className={`flex items-center justify-between rounded-xl border ${
-            bottomActive ? 'border-[#4ADE80]' : theme.borderClass
+            bottomActive ? 'border-[#10b981]' : theme.borderClass
           } ${theme.surfaceClass} px-4 py-2.5`}
         >
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-white">{bottomPlayer.username}</span>
-            <span className="ml-2 text-xs text-slate-400">({bottomPlayer.rating})</span>
+            <span className="font-mono-tabular text-xs text-slate-400">({bottomPlayer.rating})</span>
+            {bottomCaptured.length > 0 && (
+              <div className="flex items-center -space-x-1">
+                {bottomCaptured.map((pt, i) => (
+                  <ChessPieceSvg
+                    key={`${pt}-${i}`}
+                    color={bottomCapturedColor}
+                    type={pt}
+                    pieceSet={pieceSet}
+                    className="h-4 w-4"
+                  />
+                ))}
+              </div>
+            )}
             {bottomLead > 0 && (
-              <span className="font-mono-tabular ml-2 rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[11px] font-bold text-[#10b981]">
+              <span className="font-mono-tabular rounded bg-[#10b981]/15 px-1.5 py-0.5 text-[11px] font-bold text-[#10b981]">
                 +{bottomLead}
               </span>
             )}
@@ -364,8 +440,8 @@ export function GameRoomPage({
               bottomActive
                 ? bottomClock < 10_000
                   ? 'bg-red-500 text-white'
-                  : 'bg-[#4ADE80] text-[#05140A]'
-                : 'bg-zinc-900 text-zinc-300'
+                  : 'bg-[#10b981] text-[#05140A]'
+                : 'bg-slate-900 text-slate-300'
             }`}
           >
             {formatClock(bottomClock)}
@@ -383,12 +459,12 @@ export function GameRoomPage({
       <aside className="flex flex-col gap-4">
         {/* Game Result Card */}
         {ended && (
-          <div className="rounded-2xl border border-[#4ADE80] bg-[#1B3B28]/50 p-5 text-center">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4ADE80]">
+          <div className="rounded-2xl border border-[#10b981] bg-[#10b981]/10 p-5 text-center">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#10b981]">
               {t('matchEnded')} • {ended.termination}
             </div>
             <div dir="ltr" className="mt-1 text-2xl font-extrabold text-white">{ended.result}</div>
-            <div className="mt-2 text-xs text-zinc-300">
+            <div className="mt-2 text-xs text-slate-300">
               {t('whiteSideLabel')}{' '}
               {ended.whiteRatingDelta >= 0 ? `+${ended.whiteRatingDelta}` : ended.whiteRatingDelta}{' '}
               • {t('blackSideLabel')}{' '}
@@ -398,7 +474,7 @@ export function GameRoomPage({
             <button
               type="button"
               onClick={() => onReviewGame(gameId)}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4ADE80] py-2.5 text-xs font-bold text-[#05140A] hover:bg-[#86EFAC]"
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10b981] py-2.5 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
             >
               <Microscope className="h-4 w-4" />
               {t('reviewMatchBtn')}
@@ -406,7 +482,7 @@ export function GameRoomPage({
             <button
               type="button"
               onClick={() => setShowResultModal(true)}
-              className="mt-2 w-full rounded-xl border border-[#4ADE80]/40 py-2 text-xs font-semibold text-[#4ADE80] hover:bg-[#4ADE80]/10"
+              className="mt-2 w-full rounded-xl border border-[#10b981]/40 py-2 text-xs font-semibold text-[#10b981] hover:bg-[#10b981]/10"
             >
               {t('showResultBtn')}
             </button>
@@ -415,20 +491,20 @@ export function GameRoomPage({
 
         {/* Draw Offer Prompt */}
         {!ended && !isSpectator && incomingDrawFrom && incomingDrawFrom !== myColor && (
-          <div className="rounded-2xl border border-[#4ADE80]/50 bg-[#1B3B28]/40 p-4">
+          <div className="rounded-2xl border border-[#10b981]/50 bg-[#10b981]/10 p-4">
             <p className="text-xs font-semibold text-white">{t('drawOfferedPrompt')}</p>
             <div className="mt-2.5 flex gap-2">
               <button
                 type="button"
                 onClick={() => socket?.emit('game:respondDraw', { gameId, accept: true })}
-                className="flex-1 rounded-lg bg-[#4ADE80] py-1.5 text-xs font-bold text-[#05140A]"
+                className="flex-1 rounded-lg bg-[#10b981] py-1.5 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
               >
                 {t('accept')}
               </button>
               <button
                 type="button"
                 onClick={() => socket?.emit('game:respondDraw', { gameId, accept: false })}
-                className="flex-1 rounded-lg bg-zinc-800 py-1.5 text-xs font-semibold text-zinc-200"
+                className="flex-1 rounded-lg bg-slate-800 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
               >
                 {t('decline')}
               </button>
@@ -442,9 +518,9 @@ export function GameRoomPage({
             <button
               type="button"
               onClick={() => socket?.emit('game:offerDraw', { gameId })}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} py-2.5 text-xs font-bold text-zinc-200 hover:border-[#4ADE80]`}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.surfaceClass} py-2.5 text-xs font-bold text-slate-200 hover:border-[#10b981]`}
             >
-              <Handshake className="h-4 w-4 text-[#4ADE80]" />
+              <Handshake className="h-4 w-4 text-[#10b981]" />
               {t('offerDraw')}
             </button>
             <button
@@ -497,26 +573,117 @@ export function GameRoomPage({
           </div>
 
           {rightTab === 'moves' ? (
-            <div dir="ltr" className="max-h-72 flex-1 space-y-1 overflow-y-auto text-xs">
-              {game.moves.length === 0 ? (
-                <p className="py-6 text-center text-slate-500">{t('noMovesYet')}</p>
-              ) : (
-                Array.from({ length: Math.ceil(game.moves.length / 2) }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`grid grid-cols-[36px_1fr_1fr] rounded px-2 py-1 ${
-                      idx % 2 === 0 ? theme.elevatedClass : ''
-                    }`}
+            <div className="flex flex-1 flex-col justify-between gap-3">
+              {isViewingHistory && (
+                <button
+                  type="button"
+                  onClick={() => setViewPly(null)}
+                  className="w-full rounded-xl border border-[#10b981]/50 bg-[#10b981]/15 py-1.5 text-xs font-bold text-[#10b981] hover:bg-[#10b981]/25"
+                >
+                  {t('backToLiveBtn')}
+                </button>
+              )}
+
+              <div dir="ltr" className="max-h-64 flex-1 space-y-1 overflow-y-auto text-xs">
+                {game.moves.length === 0 ? (
+                  <p className="py-6 text-center text-slate-500">{t('noMovesYet')}</p>
+                ) : (
+                  Array.from({ length: Math.ceil(game.moves.length / 2) }).map((_, idx) => {
+                    const whitePly = idx * 2 + 1;
+                    const blackPly = idx * 2 + 2;
+                    const activePly = viewPly ?? game.moves.length;
+                    return (
+                      <div
+                        key={idx}
+                        className={`grid grid-cols-[36px_1fr_1fr] items-center rounded px-2 py-1 ${
+                          idx % 2 === 0 ? theme.elevatedClass : ''
+                        }`}
+                      >
+                        <span className="font-mono-tabular text-slate-500">{idx + 1}.</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setViewPly(whitePly === game.moves.length ? null : whitePly)
+                          }
+                          className={`font-mono-tabular rounded px-1.5 py-0.5 text-left font-semibold transition ${
+                            activePly === whitePly
+                              ? 'bg-[#10b981]/25 text-[#10b981]'
+                              : 'text-white hover:bg-slate-700/60'
+                          }`}
+                        >
+                          {game.moves[idx * 2]}
+                        </button>
+                        {game.moves[idx * 2 + 1] ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setViewPly(blackPly === game.moves.length ? null : blackPly)
+                            }
+                            className={`font-mono-tabular rounded px-1.5 py-0.5 text-left font-semibold transition ${
+                              activePly === blackPly
+                                ? 'bg-[#10b981]/25 text-[#10b981]'
+                                : 'text-slate-300 hover:bg-slate-700/60'
+                            }`}
+                          >
+                            {game.moves[idx * 2 + 1]}
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Move History Navigation Controls */}
+              {game.moves.length > 0 && (
+                <div
+                  dir="ltr"
+                  className={`grid grid-cols-4 gap-1.5 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-1`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewPly(0)}
+                    disabled={(viewPly ?? game.moves.length) === 0}
+                    className="flex items-center justify-center rounded-lg py-1.5 text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35"
+                    aria-label="First move"
                   >
-                    <span className="font-mono-tabular text-slate-500">{idx + 1}.</span>
-                    <span className="font-mono-tabular font-semibold text-white">
-                      {game.moves[idx * 2]}
-                    </span>
-                    <span className="font-mono-tabular font-semibold text-slate-300">
-                      {game.moves[idx * 2 + 1] ?? ''}
-                    </span>
-                  </div>
-                ))
+                    <ChevronsLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewPly(Math.max(0, (viewPly ?? game.moves.length) - 1))
+                    }
+                    disabled={(viewPly ?? game.moves.length) === 0}
+                    className="flex items-center justify-center rounded-lg py-1.5 text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35"
+                    aria-label="Previous move"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = Math.min(game.moves.length, (viewPly ?? game.moves.length) + 1);
+                      setViewPly(next >= game.moves.length ? null : next);
+                    }}
+                    disabled={viewPly === null || viewPly >= game.moves.length}
+                    className="flex items-center justify-center rounded-lg py-1.5 text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35"
+                    aria-label="Next move"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewPly(null)}
+                    disabled={viewPly === null || viewPly >= game.moves.length}
+                    className="flex items-center justify-center rounded-lg py-1.5 text-slate-300 hover:bg-slate-700/60 hover:text-white disabled:opacity-35"
+                    aria-label="Latest move"
+                  >
+                    <ChevronsRight className="h-4 w-4" />
+                  </button>
+                </div>
               )}
             </div>
           ) : (
@@ -567,10 +734,13 @@ export function GameRoomPage({
           viewerColor={myColor}
           whiteName={game.white.username}
           blackName={game.black.username}
+          whiteAvatarUrl={myColor === 'w' ? profile.avatarUrl : null}
+          blackAvatarUrl={myColor === 'b' ? profile.avatarUrl : null}
           whiteRating={game.white.rating}
           blackRating={game.black.rating}
           whiteRatingDelta={ended.whiteRatingDelta}
           blackRatingDelta={ended.blackRatingDelta}
+          finalFen={ended.finalFen ?? game.fen}
           onReview={() => {
             setShowResultModal(false);
             onReviewGame(gameId);

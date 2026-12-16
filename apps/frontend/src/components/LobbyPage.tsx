@@ -9,7 +9,7 @@ import {
   type TimeControlId,
   type UserProfileDTO,
 } from '@chessing/shared';
-import { Check, Clock, Copy, Eye, Flame, Link2, RefreshCw, Search, Swords, UserPlus, Users, X, Zap } from 'lucide-react';
+import { Check, Clock, Copy, Eye, EyeOff, Flame, Link2, RefreshCw, Search, Swords, UserPlus, Users, X, Zap } from 'lucide-react';
 import {
   acceptChallenge,
   createChallenge,
@@ -23,6 +23,7 @@ import {
   searchUsers,
   unfollowUser,
 } from '../lib/api.ts';
+import { useFocusMode } from '../lib/chess-material.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import type { TypedClientSocket } from '../lib/socket.ts';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
@@ -53,6 +54,7 @@ export function LobbyPage({
   onOpenPractice,
 }: LobbyPageProps) {
   const { t } = useI18n();
+  const [focusMode, setFocusMode] = useFocusMode();
   const [selectedTc, setSelectedTc] = useState<TimeControlId>('3+0');
   const [friendMatchRated, setFriendMatchRated] = useState(true);
   const [joiningQueue, setJoiningQueue] = useState(false);
@@ -323,11 +325,26 @@ export function LobbyPage({
         </div>
 
         <div className="mt-8 space-y-3">
-          <div className="flex items-center justify-between rounded-2xl border border-slate-700/80 bg-[#0f172a]/70 px-4 py-2.5 text-xs">
-            <span className="font-semibold text-slate-300">
-              {activeTcDef.category} • <span className="font-mono-tabular text-white">{selectedTc}</span>
-            </span>
-            <span className="font-mono-tabular font-bold text-[#10b981]">ELO {activeCatRating}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-[#0f172a]/70 px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="font-semibold text-slate-300">
+                {activeTcDef.category} • <span className="font-mono-tabular text-white">{selectedTc}</span>
+              </span>
+              <span className="font-mono-tabular font-bold text-[#10b981]">ELO {activeCatRating}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFocusMode(!focusMode)}
+              aria-pressed={focusMode}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                focusMode
+                  ? 'border-[#10b981] bg-[#10b981]/20 text-[#10b981]'
+                  : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              {focusMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {focusMode ? t('focusModeActive') : t('focusModeBtn')}
+            </button>
           </div>
 
           <button
