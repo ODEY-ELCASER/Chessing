@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Chess, type Square } from 'chess.js';
 import { useI18n } from '../lib/i18n.tsx';
 import { createChessPieceMesh } from './three-pieces.ts';
@@ -46,9 +47,13 @@ function squareToWorld(file: number, rank: number): { x: number; z: number } {
 }
 
 /**
- * Generates a procedural walnut/teak wood-grain CanvasTexture for the 3D dark-side pieces.
+ * Generates a procedural wood-grain CanvasTexture with configurable palette.
  */
-function createWoodGrainTexture(): THREE.CanvasTexture {
+function createWoodGrainTexture(
+  stops: [string, string, string, string],
+  grainRgb: [number, number, number],
+  knotAlpha = 0.28,
+): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -56,44 +61,43 @@ function createWoodGrainTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    // Rich warm walnut base so wood pieces contrast cleanly on both black and white squares
     const grad = ctx.createLinearGradient(0, 0, size, 0);
-    grad.addColorStop(0, '#7C4820');
-    grad.addColorStop(0.35, '#9A5E2E');
-    grad.addColorStop(0.7, '#6F3E19');
-    grad.addColorStop(1, '#8D5326');
+    grad.addColorStop(0, stops[0]);
+    grad.addColorStop(0.35, stops[1]);
+    grad.addColorStop(0.7, stops[2]);
+    grad.addColorStop(1, stops[3]);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    // Longitudinal wavy wood grain fibers
     for (let x = 0; x < size; x += 3) {
-      const shade = Math.sin(x * 0.14) * 18 + Math.cos(x * 0.05) * 12;
-      const r = Math.max(40, Math.min(185, 118 + shade));
-      const g = Math.max(20, Math.min(125, 68 + shade * 0.65));
-      const b = Math.max(10, Math.min(75, 32 + shade * 0.35));
-      ctx.strokeStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, 0.45)`;
-      ctx.lineWidth = 1.2 + ((x * 7) % 3) * 0.5;
+      const shade = Math.sin(x * 0.14) * 14 + Math.cos(x * 0.05) * 10;
+      const r = Math.max(20, Math.min(245, grainRgb[0] + shade));
+      const g = Math.max(15, Math.min(235, grainRgb[1] + shade * 0.75));
+      const b = Math.max(10, Math.min(220, grainRgb[2] + shade * 0.5));
+      ctx.strokeStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, 0.34)`;
+      ctx.lineWidth = 1.1 + ((x * 7) % 3) * 0.4;
       ctx.beginPath();
       for (let y = 0; y <= size; y += 8) {
-        const wave = Math.sin(y * 0.045 + x * 0.09) * 3.5;
+        const wave = Math.sin(y * 0.045 + x * 0.09) * 3.2;
         if (y === 0) ctx.moveTo(x + wave, y);
         else ctx.lineTo(x + wave, y);
       }
       ctx.stroke();
     }
 
-    // Subtle wood knot rings for clear carved-wood character
-    const knots = [
-      { cx: 74, cy: 96, rx: 14, ry: 26 },
-      { cx: 186, cy: 174, rx: 11, ry: 22 },
-    ];
-    for (const knot of knots) {
-      for (let ring = 1; ring <= 4; ring++) {
-        ctx.strokeStyle = `rgba(62, 31, 12, ${0.42 - ring * 0.07})`;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.ellipse(knot.cx, knot.cy, ring * (knot.rx / 4), ring * (knot.ry / 4), 0.12, 0, Math.PI * 2);
-        ctx.stroke();
+    if (knotAlpha > 0) {
+      const knots = [
+        { cx: 74, cy: 96, rx: 14, ry: 26 },
+        { cx: 186, cy: 174, rx: 11, ry: 22 },
+      ];
+      for (const knot of knots) {
+        for (let ring = 1; ring <= 4; ring++) {
+          ctx.strokeStyle = `rgba(42, 20, 8, ${knotAlpha - ring * 0.05})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(knot.cx, knot.cy, ring * (knot.rx / 4), ring * (knot.ry / 4), 0.12, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
     }
   }
@@ -101,6 +105,31 @@ function createWoodGrainTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates a transparent coordinate label strip (a–h or 1–8) for the 3D wooden border.
+ */
+function createCoordStripTexture(labels: string[]): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#d6b676';
+    ctx.font = 'bold 44px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const step = canvas.width / 8;
+    labels.forEach((ch, idx) => {
+      ctx.fillText(ch, step * idx + step / 2, canvas.height / 2);
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -141,8 +170,8 @@ export function ChessBoard3D({
     controls: OrbitControls;
     piecesGroup: THREE.Group;
     highlightsGroup: THREE.Group;
-    whiteMat: THREE.MeshStandardMaterial;
-    blackMat: THREE.MeshStandardMaterial;
+    whiteMat: THREE.MeshPhysicalMaterial;
+    blackMat: THREE.MeshPhysicalMaterial;
   } | null>(null);
 
   // Initialize Three.js WebGL scene once
@@ -167,13 +196,26 @@ export function ChessBoard3D({
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !performanceMode;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0F1115');
+    scene.background = new THREE.Color('#0f172a');
 
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    if (!performanceMode) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envTarget = pmrem.fromScene(roomEnv, 0.04);
+      scene.environment = envTarget.texture;
+      roomEnv.dispose();
+      pmrem.dispose();
+    }
+
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(0, 7.8, 7.6);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -185,43 +227,126 @@ export function ChessBoard3D({
     controls.maxDistance = 15;
     controls.maxPolarAngle = Math.PI * 0.46;
 
-    // Studio Lighting (neutral studio light so B&W squares and carved wood grain read clearly)
-    const ambient = new THREE.AmbientLight('#f5f5f4', 0.8);
-    scene.add(ambient);
+    // 3-Point Studio Lighting
+    const hemiLight = new THREE.HemisphereLight('#f8fafc', '#1e293b', 0.65);
+    scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#ffffff', 1.45);
-    keyLight.position.set(5, 11, 6);
+    const keyLight = new THREE.DirectionalLight('#fff8eb', 1.65);
+    keyLight.position.set(5.5, 11.5, 6.5);
     keyLight.castShadow = !performanceMode;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 5.5;
+    keyLight.shadow.camera.bottom = -5.5;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 26;
+    keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#fffbeb', 0.4);
-    fillLight.position.set(-6, 5, -6);
-    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight('#bae6fd', 0.55);
+    rimLight.position.set(-6, 6, -6);
+    scene.add(rimLight);
 
-    // Outer matte black board frame
-    const frameGeo = new THREE.BoxGeometry(8.7, 0.36, 8.7);
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: '#0B0C0F',
-      roughness: 0.45,
-      metalness: 0.12,
+    // Procedural Wood Textures
+    const lightWoodTex = createWoodGrainTexture(
+      ['#eddcc0', '#f4e6ce', '#e3cea9', '#eedbbd'],
+      [215, 190, 148],
+      0.1,
+    );
+    const darkWoodTex = createWoodGrainTexture(
+      ['#5c351a', '#704322', '#4d2b14', '#63391c'],
+      [78, 43, 20],
+      0.32,
+    );
+    const frameWoodTex = createWoodGrainTexture(
+      ['#2d190e', '#3b2214', '#24130a', '#331c10'],
+      [42, 22, 12],
+      0.22,
+    );
+
+    // Carved Walnut Outer Board Frame + Brushed Brass Inner Trim
+    const frameGeo = new THREE.BoxGeometry(9.05, 0.42, 9.05);
+    const frameMat = new THREE.MeshPhysicalMaterial({
+      map: frameWoodTex,
+      bumpMap: frameWoodTex,
+      bumpScale: 0.012,
+      roughness: 0.34,
+      metalness: 0.05,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.28,
     });
     const frameMesh = new THREE.Mesh(frameGeo, frameMat);
-    frameMesh.position.y = -0.22;
+    frameMesh.position.y = -0.23;
     frameMesh.receiveShadow = true;
     scene.add(frameMesh);
 
-    // 64 Black & White Squares (3D mode only)
+    const brassTrimGeo = new THREE.BoxGeometry(8.12, 0.05, 8.12);
+    const brassTrimMat = new THREE.MeshStandardMaterial({
+      color: '#c29848',
+      roughness: 0.28,
+      metalness: 0.78,
+    });
+    const brassTrim = new THREE.Mesh(brassTrimGeo, brassTrimMat);
+    brassTrim.position.y = -0.025;
+    brassTrim.receiveShadow = true;
+    scene.add(brassTrim);
+
+    // Coordinate Strips on the 4 Walnut Borders
+    const filesTex = createCoordStripTexture(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+    const ranksTex = createCoordStripTexture(['8', '7', '6', '5', '4', '3', '2', '1']);
+    const coordGeo = new THREE.PlaneGeometry(8, 0.36);
+
+    const frontCoord = new THREE.Mesh(
+      coordGeo,
+      new THREE.MeshBasicMaterial({ map: filesTex, transparent: true }),
+    );
+    frontCoord.rotation.x = -Math.PI / 2;
+    frontCoord.position.set(0, -0.015, 4.28);
+    scene.add(frontCoord);
+
+    const backCoord = new THREE.Mesh(
+      coordGeo,
+      new THREE.MeshBasicMaterial({ map: filesTex, transparent: true }),
+    );
+    backCoord.rotation.x = -Math.PI / 2;
+    backCoord.rotation.z = Math.PI;
+    backCoord.position.set(0, -0.015, -4.28);
+    scene.add(backCoord);
+
+    const leftCoord = new THREE.Mesh(
+      coordGeo,
+      new THREE.MeshBasicMaterial({ map: ranksTex, transparent: true }),
+    );
+    leftCoord.rotation.x = -Math.PI / 2;
+    leftCoord.rotation.z = Math.PI / 2;
+    leftCoord.position.set(-4.28, -0.015, 0);
+    scene.add(leftCoord);
+
+    const rightCoord = new THREE.Mesh(
+      coordGeo,
+      new THREE.MeshBasicMaterial({ map: ranksTex, transparent: true }),
+    );
+    rightCoord.rotation.x = -Math.PI / 2;
+    rightCoord.rotation.z = -Math.PI / 2;
+    rightCoord.position.set(4.28, -0.015, 0);
+    scene.add(rightCoord);
+
+    // 64 Maple & Walnut Wood Squares
     const sqGeo = new THREE.BoxGeometry(1, 0.08, 1);
-    const lightSqMat = new THREE.MeshStandardMaterial({
-      color: '#F5F6F8',
+    const lightSqMat = new THREE.MeshPhysicalMaterial({
+      map: lightWoodTex,
+      roughness: 0.32,
+      metalness: 0.02,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.3,
+    });
+    const darkSqMat = new THREE.MeshPhysicalMaterial({
+      map: darkWoodTex,
       roughness: 0.38,
       metalness: 0.04,
-    });
-    const darkSqMat = new THREE.MeshStandardMaterial({
-      color: '#14161A',
-      roughness: 0.48,
-      metalness: 0.08,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.3,
     });
     const squareMeshes: THREE.Mesh[] = [];
 
@@ -242,19 +367,22 @@ export function ChessBoard3D({
     const piecesGroup = new THREE.Group();
     scene.add(highlightsGroup, piecesGroup);
 
-    const woodTex = createWoodGrainTexture();
-
-    const whiteMat = new THREE.MeshStandardMaterial({
-      color: '#F4F5F7',
-      roughness: 0.25,
-      metalness: 0.08,
-    });
-    const blackMat = new THREE.MeshStandardMaterial({
-      map: woodTex,
-      bumpMap: woodTex,
-      bumpScale: 0.015,
-      roughness: 0.62,
+    const whiteMat = new THREE.MeshPhysicalMaterial({
+      color: '#f6eedb',
+      roughness: 0.22,
       metalness: 0.04,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.2,
+    });
+    const blackMat = new THREE.MeshPhysicalMaterial({
+      color: '#4a2a16',
+      map: darkWoodTex,
+      bumpMap: darkWoodTex,
+      bumpScale: 0.015,
+      roughness: 0.28,
+      metalness: 0.04,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.22,
     });
 
     sceneRefs.current = {
@@ -429,7 +557,12 @@ export function ChessBoard3D({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
-      woodTex.dispose();
+      lightWoodTex.dispose();
+      darkWoodTex.dispose();
+      frameWoodTex.dispose();
+      filesTex.dispose();
+      ranksTex.dispose();
+      envTarget?.dispose();
       renderer.dispose();
       sceneRefs.current = null;
     };
@@ -591,7 +724,7 @@ export function ChessBoard3D({
     <div
       ref={containerRef}
       onContextMenu={(e) => e.preventDefault()}
-      className="h-[460px] w-full cursor-pointer overflow-hidden rounded-2xl border border-zinc-800 bg-[#0F1115] select-none sm:h-[560px]"
+      className="h-[460px] w-full cursor-pointer overflow-hidden rounded-2xl border border-slate-700 bg-[#0f172a] select-none sm:h-[560px]"
       aria-label={t('board3dAria')}
     />
   );
