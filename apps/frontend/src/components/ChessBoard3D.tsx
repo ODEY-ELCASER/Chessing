@@ -348,6 +348,11 @@ export function ChessBoard3D({
     const piecesGroup = new THREE.Group();
     scene.add(highlightsGroup, piecesGroup);
 
+    const lightPieceTex = createWoodGrainTexture(
+      ['#d9c7a3', '#e2d2b2', '#ceb992', '#dac9a7'],
+      [194, 174, 136],
+      0.1,
+    );
     const darkWoodTex = createWoodGrainTexture(
       ['#5c351a', '#704322', '#4d2b14', '#63391c'],
       [78, 43, 20],
@@ -355,11 +360,14 @@ export function ChessBoard3D({
     );
 
     const whiteMat = new THREE.MeshPhysicalMaterial({
-      color: '#f6eedb',
-      roughness: 0.22,
-      metalness: 0.04,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.2,
+      color: '#dfd0b4',
+      map: lightPieceTex,
+      bumpMap: lightPieceTex,
+      bumpScale: 0.008,
+      roughness: 0.34,
+      metalness: 0.02,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.28,
     });
     const blackMat = new THREE.MeshPhysicalMaterial({
       color: '#4a2a16',
@@ -545,6 +553,7 @@ export function ChessBoard3D({
       window.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
       lightWoodTex.dispose();
+      lightPieceTex.dispose();
       darkSqTex.dispose();
       darkWoodTex.dispose();
       frameWoodTex.dispose();

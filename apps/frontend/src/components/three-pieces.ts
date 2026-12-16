@@ -122,32 +122,95 @@ export function createChessPieceMesh(
       ]),
     );
 
-    // Sculpted horse profile in XY plane (facing +X, then rotated to face opponent)
-    const horseShape = new THREE.Shape();
-    horseShape.moveTo(-0.15, 0.25);
-    horseShape.bezierCurveTo(-0.22, 0.42, -0.21, 0.68, -0.1, 0.88); // arched mane back
-    horseShape.bezierCurveTo(-0.06, 0.96, -0.02, 1.05, 0.03, 1.09); // ear tip
-    horseShape.lineTo(0.08, 0.98); // forehead notch
-    horseShape.bezierCurveTo(0.16, 0.96, 0.26, 0.86, 0.32, 0.74); // bridge of nose
-    horseShape.bezierCurveTo(0.35, 0.69, 0.32, 0.63, 0.26, 0.62); // muzzle / nostrils
-    horseShape.bezierCurveTo(0.21, 0.61, 0.15, 0.64, 0.1, 0.66); // jaw / mouth
-    horseShape.bezierCurveTo(0.16, 0.56, 0.19, 0.41, 0.16, 0.25); // chest
-    horseShape.closePath();
+    // Sculpted multi-part Staunton Horse (faces +X, then rotated to face opponent)
+    const horseGroup = new THREE.Group();
 
-    const extrudeGeo = new THREE.ExtrudeGeometry(horseShape, {
-      depth: 0.16,
+    // 1. Muscular arched neck & chest (wider lower profile)
+    const neckShape = new THREE.Shape();
+    neckShape.moveTo(-0.16, 0.25);
+    neckShape.bezierCurveTo(-0.24, 0.44, -0.22, 0.72, -0.1, 0.94);
+    neckShape.lineTo(0.06, 0.96);
+    neckShape.bezierCurveTo(0.14, 0.76, 0.18, 0.48, 0.16, 0.25);
+    neckShape.closePath();
+
+    const neckGeo = new THREE.ExtrudeGeometry(neckShape, {
+      depth: 0.18,
       bevelEnabled: true,
-      bevelThickness: 0.05,
+      bevelThickness: 0.055,
       bevelSize: 0.04,
       bevelSegments: 5,
       curveSegments: 20,
     });
-    extrudeGeo.translate(0, 0, -0.08);
-    extrudeGeo.computeVertexNormals();
+    neckGeo.translate(0, 0, -0.09);
+    neckGeo.computeVertexNormals();
+    const neckMesh = new THREE.Mesh(neckGeo, material);
+    neckMesh.castShadow = true;
+    neckMesh.receiveShadow = true;
+    horseGroup.add(neckMesh);
 
-    const horseMesh = addPart(extrudeGeo);
+    // 2. Narrower sculpted head & tapered muzzle
+    const headShape = new THREE.Shape();
+    headShape.moveTo(-0.08, 0.68);
+    headShape.bezierCurveTo(-0.08, 0.88, -0.02, 1.0, 0.06, 1.02);
+    headShape.bezierCurveTo(0.16, 0.99, 0.27, 0.86, 0.34, 0.72);
+    headShape.bezierCurveTo(0.37, 0.67, 0.34, 0.6, 0.27, 0.58);
+    headShape.bezierCurveTo(0.2, 0.57, 0.14, 0.62, 0.07, 0.65);
+    headShape.bezierCurveTo(0.02, 0.67, -0.04, 0.66, -0.08, 0.68);
+    headShape.closePath();
+
+    const headGeo = new THREE.ExtrudeGeometry(headShape, {
+      depth: 0.11,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.035,
+      bevelSegments: 5,
+      curveSegments: 20,
+    });
+    headGeo.translate(0, 0, -0.055);
+    headGeo.computeVertexNormals();
+    const headMesh = new THREE.Mesh(headGeo, material);
+    headMesh.castShadow = true;
+    headMesh.receiveShadow = true;
+    horseGroup.add(headMesh);
+
+    // 3. Carved dorsal mane ridge
+    const maneShape = new THREE.Shape();
+    maneShape.moveTo(-0.17, 0.29);
+    maneShape.bezierCurveTo(-0.26, 0.48, -0.25, 0.76, -0.11, 0.99);
+    maneShape.lineTo(-0.06, 0.94);
+    maneShape.bezierCurveTo(-0.18, 0.74, -0.19, 0.48, -0.12, 0.29);
+    maneShape.closePath();
+
+    const maneGeo = new THREE.ExtrudeGeometry(maneShape, {
+      depth: 0.05,
+      bevelEnabled: true,
+      bevelThickness: 0.018,
+      bevelSize: 0.015,
+      bevelSegments: 3,
+      curveSegments: 16,
+    });
+    maneGeo.translate(0, 0, -0.025);
+    maneGeo.computeVertexNormals();
+    const maneMesh = new THREE.Mesh(maneGeo, material);
+    maneMesh.castShadow = true;
+    maneMesh.receiveShadow = true;
+    horseGroup.add(maneMesh);
+
+    // 4. Two distinct pointed Staunton ears
+    const earGeo = new THREE.ConeGeometry(0.045, 0.16, 12);
+    const earL = new THREE.Mesh(earGeo, material);
+    earL.position.set(0.0, 1.06, -0.055);
+    earL.rotation.set(-0.18, 0, -0.15);
+    earL.castShadow = true;
+    const earR = new THREE.Mesh(earGeo, material);
+    earR.position.set(0.0, 1.06, 0.055);
+    earR.rotation.set(0.18, 0, -0.15);
+    earR.castShadow = true;
+    horseGroup.add(earL, earR);
+
     // White faces -Z (+Math.PI/2), Black faces +Z (-Math.PI/2)
-    horseMesh.rotation.y = color === 'w' ? Math.PI / 2 : -Math.PI / 2;
+    horseGroup.rotation.y = color === 'w' ? Math.PI / 2 : -Math.PI / 2;
+    group.add(horseGroup);
     return group;
   }
 
