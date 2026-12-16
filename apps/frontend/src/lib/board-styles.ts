@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { TranslationKey } from './i18n.tsx';
 
-export type PieceSetId = 'staunton' | 'neo' | 'royal' | 'minimal';
+export type PieceSetId = 'staunton' | 'neo' | 'royal' | 'minimal' | 'glass';
 export type BoardThemeId =
   | 'classic-green'
   | 'walnut-wood'
   | 'slate-blue'
   | 'emerald-dark'
-  | 'obsidian';
+  | 'obsidian'
+  | 'glass';
 
 export interface BoardThemeDef {
   id: BoardThemeId;
@@ -28,6 +29,7 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'neo', labelKey: 'pieceSetNeo' },
   { id: 'royal', labelKey: 'pieceSetRoyal' },
   { id: 'minimal', labelKey: 'pieceSetMinimal' },
+  { id: 'glass', labelKey: 'pieceSetGlass' },
 ];
 
 export const BOARD_THEMES: Record<BoardThemeId, BoardThemeDef> = {
@@ -70,6 +72,14 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemeDef> = {
     darkHex: '#475569',
     coordOnLight: '#475569',
     coordOnDark: '#cbd5e1',
+  },
+  glass: {
+    id: 'glass',
+    labelKey: 'boardThemeGlass',
+    lightHex: '#d3dfe8',
+    darkHex: '#536c82',
+    coordOnLight: '#536c82',
+    coordOnDark: '#d3dfe8',
   },
 };
 

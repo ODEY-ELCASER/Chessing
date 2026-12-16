@@ -95,7 +95,7 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
     }
   }
 
-  async function handleOAuth(provider: 'google' | 'github') {
+  async function handleOAuth(provider: 'google') {
     if (!supabase) {
       setError(t('supabaseMissing'));
       return;
@@ -306,22 +306,14 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           <div className="h-px flex-1 bg-slate-700" />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex justify-center">
           <button
             type="button"
             disabled={loading || oauthLoading !== null}
             onClick={() => handleOAuth('google')}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] py-2.5 text-xs font-bold text-slate-100 transition hover:border-[#10b981] hover:text-[#10b981] disabled:opacity-50"
+            className="toggle-squash w-full max-w-xs rounded-xl border border-slate-700 bg-[#0f172a] py-2.5 text-xs font-bold text-slate-100 transition hover:border-[#10b981] hover:text-[#10b981] disabled:opacity-50"
           >
             {oauthLoading === 'google' ? t('redirecting') : t('googleLogin')}
-          </button>
-          <button
-            type="button"
-            disabled={loading || oauthLoading !== null}
-            onClick={() => handleOAuth('github')}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] py-2.5 text-xs font-bold text-slate-100 transition hover:border-[#10b981] hover:text-[#10b981] disabled:opacity-50"
-          >
-            {oauthLoading === 'github' ? t('redirecting') : t('githubLogin')}
           </button>
         </div>
         </div>

@@ -67,7 +67,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     }
   }
 
-  async function handleOAuth(provider: 'google' | 'github') {
+  async function handleOAuth(provider: 'google') {
     if (!supabase) {
       setError(t('supabaseMissing'));
       return;
@@ -196,20 +196,13 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           <div className="h-px flex-1 bg-zinc-800" />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex justify-center">
           <button
             type="button"
             onClick={() => handleOAuth('google')}
-            className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+            className="w-full max-w-xs rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
           >
             {t('googleContinue')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOAuth('github')}
-            className="rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
-          >
-            {t('githubContinue')}
           </button>
         </div>
       </div>

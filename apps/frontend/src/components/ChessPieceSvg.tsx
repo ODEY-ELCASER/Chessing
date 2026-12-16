@@ -56,7 +56,14 @@ export function ChessPieceSvg({
   }
 
   const palette =
-    pieceSet === 'royal'
+    pieceSet === 'glass'
+      ? {
+          fill: isWhite ? 'url(#chessing-glass-w)' : 'url(#chessing-glass-b)',
+          stroke: isWhite ? '#64748b' : '#cbd5e1',
+          innerStroke: isWhite ? '#ffffff' : '#94a3b8',
+          strokeWidth: 1.5,
+        }
+      : pieceSet === 'royal'
       ? {
           fill: isWhite ? '#fef3c7' : '#292524',
           stroke: isWhite ? '#78350f' : '#fbbf24',
@@ -143,9 +150,27 @@ export function ChessPieceSvg({
   return (
     <svg
       viewBox="0 0 45 45"
-      className={`pointer-events-none select-none drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.45)] ${className}`}
+      className={`pointer-events-none select-none ${
+        pieceSet === 'glass'
+          ? 'drop-shadow-[0_3px_4px_rgba(15,23,42,0.45)]'
+          : 'drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.45)]'
+      } ${className}`}
       aria-hidden="true"
     >
+      {pieceSet === 'glass' && (
+        <defs>
+          <linearGradient id="chessing-glass-w" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.94" />
+            <stop offset="45%" stopColor="#dbeafe" stopOpacity="0.82" />
+            <stop offset="100%" stopColor="#93c5fd" stopOpacity="0.72" />
+          </linearGradient>
+          <linearGradient id="chessing-glass-b" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#64748b" stopOpacity="0.88" />
+            <stop offset="48%" stopColor="#1e293b" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#0f172a" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+      )}
       {type === 'p' && (
         <path
           d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"
