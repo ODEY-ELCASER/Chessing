@@ -248,53 +248,38 @@ export function ChessBoard3D({
     rimLight.position.set(-6, 6, -6);
     scene.add(rimLight);
 
-    // Procedural Wood Textures
+    // Procedural Subtle Grain Textures (Black & White board + dark ebony frame)
     const lightWoodTex = createWoodGrainTexture(
-      ['#eddcc0', '#f4e6ce', '#e3cea9', '#eedbbd'],
-      [215, 190, 148],
-      0.1,
+      ['#f3f4f6', '#f8fafc', '#e5e7eb', '#f1f5f9'],
+      [226, 229, 234],
+      0.0,
     );
-    const darkWoodTex = createWoodGrainTexture(
-      ['#5c351a', '#704322', '#4d2b14', '#63391c'],
-      [78, 43, 20],
-      0.32,
+    const darkSqTex = createWoodGrainTexture(
+      ['#15181e', '#1c2028', '#111419', '#181c23'],
+      [34, 38, 46],
+      0.0,
     );
     const frameWoodTex = createWoodGrainTexture(
-      ['#2d190e', '#3b2214', '#24130a', '#331c10'],
-      [42, 22, 12],
-      0.22,
+      ['#0c0e12', '#13161c', '#090b0e', '#101318'],
+      [26, 30, 38],
+      0.0,
     );
 
-    // Carved Walnut Outer Board Frame + Brushed Brass Inner Trim
+    // Carved Dark Ebony Outer Board Frame (no bright brass trim line)
     const frameGeo = new THREE.BoxGeometry(9.05, 0.42, 9.05);
-    const frameMat = new THREE.MeshPhysicalMaterial({
+    const frameMat = new THREE.MeshStandardMaterial({
       map: frameWoodTex,
-      bumpMap: frameWoodTex,
-      bumpScale: 0.012,
-      roughness: 0.34,
-      metalness: 0.05,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.28,
+      roughness: 0.65,
+      metalness: 0.06,
     });
     const frameMesh = new THREE.Mesh(frameGeo, frameMat);
     frameMesh.position.y = -0.23;
     frameMesh.receiveShadow = true;
     scene.add(frameMesh);
 
-    const brassTrimGeo = new THREE.BoxGeometry(8.12, 0.05, 8.12);
-    const brassTrimMat = new THREE.MeshStandardMaterial({
-      color: '#c29848',
-      roughness: 0.28,
-      metalness: 0.78,
-    });
-    const brassTrim = new THREE.Mesh(brassTrimGeo, brassTrimMat);
-    brassTrim.position.y = -0.025;
-    brassTrim.receiveShadow = true;
-    scene.add(brassTrim);
-
-    // Coordinate Strips on the 4 Walnut Borders
+    // Coordinate Strips on the 4 Borders
     const filesTex = createCoordStripTexture(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
-    const ranksTex = createCoordStripTexture(['8', '7', '6', '5', '4', '3', '2', '1']);
+    const ranksTex = createCoordStripTexture(['1', '2', '3', '4', '5', '6', '7', '8']);
     const coordGeo = new THREE.PlaneGeometry(8, 0.36);
 
     const frontCoord = new THREE.Mesh(
@@ -332,21 +317,17 @@ export function ChessBoard3D({
     rightCoord.position.set(4.28, -0.015, 0);
     scene.add(rightCoord);
 
-    // 64 Maple & Walnut Wood Squares
+    // 64 Matte/Satin Black & White Squares (no glare streaks)
     const sqGeo = new THREE.BoxGeometry(1, 0.08, 1);
-    const lightSqMat = new THREE.MeshPhysicalMaterial({
+    const lightSqMat = new THREE.MeshStandardMaterial({
       map: lightWoodTex,
-      roughness: 0.32,
+      roughness: 0.72,
       metalness: 0.02,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.3,
     });
-    const darkSqMat = new THREE.MeshPhysicalMaterial({
-      map: darkWoodTex,
-      roughness: 0.38,
+    const darkSqMat = new THREE.MeshStandardMaterial({
+      map: darkSqTex,
+      roughness: 0.75,
       metalness: 0.04,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.3,
     });
     const squareMeshes: THREE.Mesh[] = [];
 
@@ -366,6 +347,12 @@ export function ChessBoard3D({
     const highlightsGroup = new THREE.Group();
     const piecesGroup = new THREE.Group();
     scene.add(highlightsGroup, piecesGroup);
+
+    const darkWoodTex = createWoodGrainTexture(
+      ['#5c351a', '#704322', '#4d2b14', '#63391c'],
+      [78, 43, 20],
+      0.32,
+    );
 
     const whiteMat = new THREE.MeshPhysicalMaterial({
       color: '#f6eedb',
@@ -558,6 +545,7 @@ export function ChessBoard3D({
       window.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
       lightWoodTex.dispose();
+      darkSqTex.dispose();
       darkWoodTex.dispose();
       frameWoodTex.dispose();
       filesTex.dispose();
