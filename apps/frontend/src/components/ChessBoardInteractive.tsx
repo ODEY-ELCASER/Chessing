@@ -74,6 +74,9 @@ export function ChessBoardInteractive({
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>(
     playerColor === 'b' ? 'black' : 'white',
   );
+  useEffect(() => {
+    setCameraPreset(playerColor === 'b' ? 'black' : 'white');
+  }, [playerColor]);
   const [performanceMode, setPerformanceMode] = useState(false);
   const [use2DFallback, setUse2DFallback] = useState(true);
   const [muted, setMuted] = useState(() => isSoundMuted());

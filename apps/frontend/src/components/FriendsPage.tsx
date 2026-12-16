@@ -8,6 +8,7 @@ import type {
 } from '@chessing/shared';
 import type { Socket } from 'socket.io-client';
 import {
+  ArrowLeft,
   MessageSquare,
   Search,
   Send,
@@ -64,6 +65,7 @@ export function FriendsPage({
   const [searching, setSearching] = useState(false);
   const [friendMatchRated, setFriendMatchRated] = useState(true);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<'list' | 'chat'>('list');
 
   const selectedUsernameRef = useRef<string | null>(null);
   selectedUsernameRef.current = selectedUsername;
@@ -261,9 +263,9 @@ export function FriendsPage({
         <div
           className={`rounded-3xl border ${theme.borderClass} ${theme.surfaceClass} p-10 text-center`}
         >
-          <Users className="mx-auto h-10 w-10 text-[#4ADE80]" />
+          <Users className="mx-auto h-10 w-10 text-[#10b981]" />
           <h2 className="mt-4 text-xl font-bold text-white">{t('friendsTitle')}</h2>
-          <p className="mt-2 text-sm text-zinc-400">{t('friendsAuthRequired')}</p>
+          <p className="mt-2 text-sm text-slate-400">{t('friendsAuthRequired')}</p>
         </div>
       </div>
     );
@@ -276,18 +278,18 @@ export function FriendsPage({
   const followingUsernameSet = new Set(following.map((f) => f.username.toLowerCase()));
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-extrabold text-white">
-            <Users className="h-6 w-6 text-[#4ADE80]" />
+            <Users className="h-6 w-6 text-[#10b981]" />
             {t('friendsTitle')}
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">{t('friendsSubtitle')}</p>
+          <p className="mt-1 text-sm text-slate-400">{t('friendsSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-400">
+            <span className="text-xs font-semibold text-slate-400">
               {t('friendMatchTypeLabel')}
             </span>
             <div className={`inline-flex rounded-xl border ${theme.borderClass} ${theme.surfaceClass} p-0.5`}>
@@ -296,8 +298,8 @@ export function FriendsPage({
                 onClick={() => setFriendMatchRated(true)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   friendMatchRated
-                    ? 'bg-[#4ADE80] text-[#05140A]'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'bg-[#10b981] text-[#05140A]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {t('ratedMatch')}
@@ -307,8 +309,8 @@ export function FriendsPage({
                 onClick={() => setFriendMatchRated(false)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   !friendMatchRated
-                    ? 'bg-[#4ADE80] text-[#05140A]'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'bg-[#10b981] text-[#05140A]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {t('unratedMatch')}
@@ -316,7 +318,7 @@ export function FriendsPage({
             </div>
           </div>
           {actionNotice && (
-            <div className="rounded-xl border border-[#4ADE80]/40 bg-[#4ADE80]/10 px-4 py-2 text-xs font-semibold text-[#86EFAC]">
+            <div className="rounded-xl border border-[#10b981]/40 bg-[#10b981]/10 px-4 py-2 text-xs font-semibold text-[#34d399]">
               {actionNotice}
             </div>
           )}
@@ -325,32 +327,32 @@ export function FriendsPage({
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* Left column: Search, Friends, Requests */}
-        <div className="space-y-4">
+        <div className={`${mobilePane === 'chat' && selectedFriend ? 'hidden lg:block' : 'block'} space-y-4`}>
           <div
             className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4 space-y-3`}
           >
             <form onSubmit={(e) => void handleSearch(e)} className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t('friendsSearchPlaceholder')}
-                  className={`w-full rounded-xl border ${theme.borderClass} ${theme.elevatedClass} py-2 pr-3 pl-8 text-xs text-white placeholder-zinc-500 outline-none focus:border-[#4ADE80]`}
+                  className={`w-full rounded-xl border ${theme.borderClass} ${theme.elevatedClass} py-2 pr-3 pl-8 text-xs text-white placeholder-slate-500 outline-none focus:border-[#10b981]`}
                 />
               </div>
               <button
                 type="submit"
                 disabled={searching}
-                className="rounded-xl bg-[#4ADE80] px-3 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
+                className="rounded-xl bg-[#10b981] px-3 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#34d399] disabled:opacity-50"
               >
                 {t('friendsSearchBtn')}
               </button>
             </form>
 
             {searchResults.length > 0 && (
-              <div className="space-y-1.5 border-t border-zinc-800/80 pt-2">
+              <div className="space-y-1.5 border-t border-slate-800/80 pt-2">
                 {searchResults.map((u) => {
                   const alreadyFollowing = followingUsernameSet.has(u.username.toLowerCase());
                   return (
@@ -361,19 +363,19 @@ export function FriendsPage({
                       <button
                         type="button"
                         onClick={() => onOpenProfile(u.username)}
-                        className="truncate text-xs font-semibold text-white hover:text-[#4ADE80]"
+                        className="truncate text-xs font-semibold text-white hover:text-[#10b981]"
                       >
                         {u.username}
                       </button>
                       {alreadyFollowing ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[#4ADE80]">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#10b981]">
                           <UserCheck className="h-3 w-3" />
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => void handleFollow(u.username)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80]/15 px-2.5 py-1 text-[11px] font-bold text-[#4ADE80] hover:bg-[#4ADE80]/25"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#10b981]/15 px-2.5 py-1 text-[11px] font-bold text-[#10b981] hover:bg-[#10b981]/25"
                         >
                           <UserPlus className="h-3 w-3" />
                           {t('friendsFollowBtn')}
@@ -389,15 +391,15 @@ export function FriendsPage({
           {/* Mutual Friends List */}
           <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}>
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t('friendsListTitle')} ({friends.length})
               </span>
             </div>
 
             {loadingFriends && friends.length === 0 ? (
-              <div className="py-6 text-center text-xs text-zinc-500">...</div>
+              <div className="py-6 text-center text-xs text-slate-500">...</div>
             ) : friends.length === 0 ? (
-              <p className="py-4 text-xs leading-relaxed text-zinc-400">{t('friendsEmpty')}</p>
+              <p className="py-4 text-xs leading-relaxed text-slate-400">{t('friendsEmpty')}</p>
             ) : (
               <div className="space-y-1.5">
                 {friends.map((friend) => {
@@ -408,13 +410,16 @@ export function FriendsPage({
                       key={friend.userId}
                       className={`flex items-center justify-between rounded-xl border p-2.5 transition ${
                         active
-                          ? 'border-[#4ADE80] bg-[#1B3B28]/50'
-                          : `${theme.borderClass} ${theme.elevatedClass} hover:border-zinc-600`
+                          ? 'border-[#10b981] bg-[#10b981]/15'
+                          : `${theme.borderClass} ${theme.elevatedClass} hover:border-slate-600`
                       }`}
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedUsername(friend.username)}
+                        onClick={() => {
+                          setSelectedUsername(friend.username);
+                          setMobilePane('chat');
+                        }}
                         className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                       >
                         <div className="relative shrink-0">
@@ -425,7 +430,7 @@ export function FriendsPage({
                               className="h-9 w-9 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1B3B28] text-xs font-bold text-[#4ADE80]">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10b981]/15 text-xs font-bold text-[#10b981]">
                               {friend.username[0]?.toUpperCase() ?? '?'}
                             </div>
                           )}
@@ -435,8 +440,8 @@ export function FriendsPage({
                                 ? t('friendsStatusOnline')
                                 : t('friendsStatusOffline')
                             }
-                            className={`absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-[#121316] ${
-                              friend.isOnline ? 'bg-[#4ADE80]' : 'bg-zinc-600'
+                            className={`absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-[#0f172a] ${
+                              friend.isOnline ? 'bg-[#10b981]' : 'bg-slate-600'
                             }`}
                           />
                         </div>
@@ -444,7 +449,7 @@ export function FriendsPage({
                           <div className="truncate text-sm font-bold text-white">
                             {friend.username}
                           </div>
-                          <div className="text-[11px] text-zinc-400">
+                          <div className="text-[11px] text-slate-400">
                             {friend.isOnline
                               ? t('friendsStatusOnline')
                               : t('friendsStatusOffline')}{' '}
@@ -455,7 +460,7 @@ export function FriendsPage({
 
                       <div className="ml-2 flex items-center gap-1.5">
                         {(friend.unreadCount ?? 0) > 0 && (
-                          <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#4ADE80] px-1.5 text-[10px] font-extrabold text-[#05140A]">
+                          <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#10b981] px-1.5 text-[10px] font-extrabold text-[#05140A]">
                             {friend.unreadCount}
                           </span>
                         )}
@@ -463,7 +468,7 @@ export function FriendsPage({
                           type="button"
                           onClick={() => void handleChallenge(friend.username)}
                           title={t('friendsChallengeBlitz')}
-                          className="rounded-lg border border-zinc-700 p-1.5 text-zinc-300 transition hover:border-[#4ADE80] hover:text-[#4ADE80]"
+                          className="rounded-lg border border-slate-700 p-1.5 text-slate-300 transition hover:border-[#10b981] hover:text-[#10b981]"
                         >
                           <Swords className="h-3.5 w-3.5" />
                         </button>
@@ -478,7 +483,7 @@ export function FriendsPage({
           {/* Incoming Follower Requests (one-click Add Friend) */}
           {incomingRequests.length > 0 && (
             <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}>
-              <div className="mb-2.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
+              <div className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t('friendsRequestsTitle')} ({incomingRequests.length})
               </div>
               <div className="space-y-1.5">
@@ -490,14 +495,14 @@ export function FriendsPage({
                     <button
                       type="button"
                       onClick={() => onOpenProfile(u.username)}
-                      className="truncate text-xs font-semibold text-white hover:text-[#4ADE80]"
+                      className="truncate text-xs font-semibold text-white hover:text-[#10b981]"
                     >
                       {u.username}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleFollow(u.username)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80] px-2.5 py-1 text-[11px] font-bold text-[#05140A] hover:bg-[#86EFAC]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#10b981] px-2.5 py-1 text-[11px] font-bold text-[#05140A] hover:bg-[#34d399]"
                     >
                       <UserPlus className="h-3 w-3" />
                       {t('friendsFollowBackBtn')}
@@ -511,7 +516,7 @@ export function FriendsPage({
           {/* Outgoing one-way follows */}
           {nonMutualFollowing.length > 0 && (
             <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-4`}>
-              <div className="mb-2.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
+              <div className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t('friendsFollowingTitle')} ({nonMutualFollowing.length})
               </div>
               <div className="space-y-1.5">
@@ -523,14 +528,14 @@ export function FriendsPage({
                     <button
                       type="button"
                       onClick={() => onOpenProfile(u.username)}
-                      className="truncate text-xs font-semibold text-white hover:text-[#4ADE80]"
+                      className="truncate text-xs font-semibold text-white hover:text-[#10b981]"
                     >
                       {u.username}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleUnfollow(u.username)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 hover:border-red-400/50 hover:text-red-300"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:border-red-400/50 hover:text-red-300"
                     >
                       <UserMinus className="h-3 w-3" />
                       {t('friendsUnfollowBtn')}
@@ -544,20 +549,28 @@ export function FriendsPage({
 
         {/* Right column: Direct Message Chat */}
         <div
-          className={`flex min-h-[520px] flex-col rounded-2xl border ${theme.borderClass} ${theme.surfaceClass}`}
+          className={`${mobilePane === 'chat' && selectedFriend ? 'flex' : 'hidden lg:flex'} min-h-[520px] flex-col rounded-2xl border ${theme.borderClass} ${theme.surfaceClass}`}
         >
           {!selectedFriend ? (
             <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
-              <MessageSquare className="h-10 w-10 text-[#4ADE80]/80" />
-              <p className="mt-3 max-w-sm text-sm text-zinc-400">{t('friendsSelectPrompt')}</p>
+              <MessageSquare className="h-10 w-10 text-[#10b981]/80" />
+              <p className="mt-3 max-w-sm text-sm text-slate-400">{t('friendsSelectPrompt')}</p>
             </div>
           ) : (
             <>
               {/* Chat Header */}
               <div
-                className={`flex flex-wrap items-center justify-between gap-3 border-b ${theme.borderClass} px-5 py-3.5`}
+                className={`flex flex-wrap items-center justify-between gap-3 border-b ${theme.borderClass} px-4 py-3.5 sm:px-5`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane('list')}
+                    className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:text-white lg:hidden"
+                    aria-label={t('goBack')}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
                   {selectedFriend.avatarUrl ? (
                     <img
                       src={selectedFriend.avatarUrl}
@@ -565,7 +578,7 @@ export function FriendsPage({
                       className="h-9 w-9 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1B3B28] text-xs font-bold text-[#4ADE80]">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10b981]/15 text-xs font-bold text-[#10b981]">
                       {selectedFriend.username[0]?.toUpperCase() ?? '?'}
                     </div>
                   )}
@@ -573,14 +586,14 @@ export function FriendsPage({
                     <button
                       type="button"
                       onClick={() => onOpenProfile(selectedFriend.username)}
-                      className="text-sm font-bold text-white hover:text-[#4ADE80]"
+                      className="text-sm font-bold text-white hover:text-[#10b981]"
                     >
                       {selectedFriend.username}
                     </button>
-                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                       <span
                         className={`inline-block h-2 w-2 rounded-full ${
-                          selectedFriend.isOnline ? 'bg-[#4ADE80]' : 'bg-zinc-600'
+                          selectedFriend.isOnline ? 'bg-[#10b981]' : 'bg-slate-600'
                         }`}
                       />
                       <span>
@@ -598,7 +611,7 @@ export function FriendsPage({
                   <button
                     type="button"
                     onClick={() => void handleChallenge(selectedFriend.username)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#10b981] px-3 py-1.5 text-xs font-bold text-[#05140A] transition hover:bg-[#34d399]"
                   >
                     <Swords className="h-3.5 w-3.5" />
                     {t('friendsChallengeBlitz')}
@@ -607,7 +620,7 @@ export function FriendsPage({
                     type="button"
                     onClick={() => void handleUnfollow(selectedFriend.username)}
                     title={t('friendsUnfollowBtn')}
-                    className="rounded-xl border border-zinc-700 p-2 text-zinc-400 transition hover:border-red-400/50 hover:text-red-300"
+                    className="rounded-xl border border-slate-700 p-2 text-slate-400 transition hover:border-red-400/50 hover:text-red-300"
                   >
                     <UserMinus className="h-3.5 w-3.5" />
                   </button>
@@ -617,9 +630,9 @@ export function FriendsPage({
               {/* Messages Feed */}
               <div className="flex-1 space-y-2.5 overflow-y-auto px-5 py-4 max-h-[420px]">
                 {loadingMessages ? (
-                  <div className="py-12 text-center text-xs text-zinc-500">...</div>
+                  <div className="py-12 text-center text-xs text-slate-500">...</div>
                 ) : messages.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-zinc-500">
+                  <div className="py-12 text-center text-xs text-slate-500">
                     {t('friendsChatEmpty')}
                   </div>
                 ) : (
@@ -637,14 +650,14 @@ export function FriendsPage({
                         <div
                           className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
                             isMine
-                              ? 'bg-[#4ADE80] text-[#05140A]'
-                              : `border ${theme.borderClass} ${theme.elevatedClass} text-zinc-100`
+                              ? 'bg-[#10b981] text-[#05140A]'
+                              : `border ${theme.borderClass} ${theme.elevatedClass} text-slate-100`
                           }`}
                         >
                           <p className="whitespace-pre-wrap break-words">{m.text}</p>
                           <div
                             className={`mt-1 text-[10px] ${
-                              isMine ? 'text-[#05140A]/70' : 'text-zinc-500'
+                              isMine ? 'text-[#05140A]/70' : 'text-slate-500'
                             }`}
                           >
                             {timeStr}
@@ -674,12 +687,12 @@ export function FriendsPage({
                   onChange={(e) => setChatText(e.target.value)}
                   maxLength={500}
                   placeholder={t('friendsChatPlaceholder')}
-                  className={`flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-[#4ADE80]`}
+                  className={`min-w-0 flex-1 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-[#10b981]`}
                 />
                 <button
                   type="submit"
                   disabled={sending || !chatText.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4ADE80] px-4 py-2.5 text-sm font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#10b981] px-4 py-2.5 text-sm font-bold text-[#05140A] transition hover:bg-[#34d399] disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
                   <span>{t('friendsChatSend')}</span>

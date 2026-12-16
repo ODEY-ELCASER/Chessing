@@ -36,7 +36,10 @@ import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
 import { supabase } from '../lib/supabase.ts';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
 import { ChessPieceSvg } from './ChessPieceSvg.tsx';
+import { MiniChessBoard2D } from './MiniChessBoard2D.tsx';
 import { SetPasswordForm } from './SetPasswordForm.tsx';
+
+const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 async function resizeAvatarToJpeg(file: File): Promise<{ blob: Blob; dataUrl: string }> {
   const bitmapUrl = URL.createObjectURL(file);
@@ -291,7 +294,7 @@ export function ProfilePage({
               type="button"
               disabled={uploadingAvatar}
               onClick={() => fileInputRef.current?.click()}
-              className={`inline-flex items-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3.5 py-1.5 text-xs font-semibold text-[#4ADE80] transition hover:border-[#4ADE80] disabled:opacity-50`}
+              className={`inline-flex items-center gap-1.5 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-3.5 py-1.5 text-xs font-semibold text-[#10b981] transition hover:border-[#10b981] disabled:opacity-50`}
             >
               <Camera className="h-3.5 w-3.5" />
               {uploadingAvatar ? t('uploadingAvatar') : t('changeAvatarBtn')}
@@ -301,7 +304,7 @@ export function ProfilePage({
                 type="button"
                 disabled={uploadingAvatar}
                 onClick={() => void handleRemoveAvatar()}
-                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-400 transition hover:text-red-400 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-400 transition hover:text-red-400 disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {t('removeAvatarBtn')}
@@ -311,20 +314,20 @@ export function ProfilePage({
         )}
 
         {avatarNotice && (
-          <div className="mt-2 rounded-lg border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-3 py-1 text-xs text-[#86EFAC]">
+          <div className="mt-2 rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 px-3 py-1 text-xs text-[#34d399]">
             {avatarNotice}
           </div>
         )}
 
         {/* Username right below circular ring */}
         <h1 className="mt-4 text-2xl font-bold text-white">{displayName}</h1>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-slate-400">
           {t('followersCount', {
             followers: publicProfile?.followerCount ?? 0,
             following: publicProfile?.followingCount ?? 0,
           })}
           {publicProfile?.isMutualFriend && (
-            <span className="ml-2 rounded-full bg-[#4ADE80]/15 px-2 py-0.5 text-[#4ADE80]">
+            <span className="ml-2 rounded-full bg-[#10b981]/15 px-2 py-0.5 text-[#10b981]">
               {t('mutualFriend')}
             </span>
           )}
@@ -334,7 +337,7 @@ export function ProfilePage({
           <button
             type="button"
             onClick={() => void handleToggleFollow()}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4ADE80] px-5 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#86EFAC]"
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#10b981] px-5 py-2 text-xs font-bold text-[#05140A] transition hover:bg-[#34d399]"
           >
             {publicProfile.isFollowing ? (
               <>
@@ -358,7 +361,7 @@ export function ProfilePage({
               type="button"
               onClick={() => setTab('stats')}
               className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-                tab === 'stats' ? 'bg-[#4ADE80] text-[#05140A]' : 'text-zinc-400 hover:text-white'
+                tab === 'stats' ? 'bg-[#10b981] text-[#05140A]' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t('statsTab')}
@@ -368,8 +371,8 @@ export function ProfilePage({
               onClick={() => setTab('settings')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
                 tab === 'settings'
-                  ? 'bg-[#4ADE80] text-[#05140A]'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-[#10b981] text-[#05140A]'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <Settings className="h-3.5 w-3.5" />
@@ -385,11 +388,11 @@ export function ProfilePage({
               <div
                 className={`flex flex-col items-center rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} p-8 text-center`}
               >
-                <Lock className="h-7 w-7 text-[#4ADE80]" />
+                <Lock className="h-7 w-7 text-[#10b981]" />
                 <p className="mt-3 text-sm font-semibold text-white">
                   {t('statsHiddenTitle')}
                 </p>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-slate-400">
                   {publicProfile.statsVisibility === 'HIDE_NON_FOLLOWING'
                     ? t('statsHiddenNonFollowing')
                     : t('statsHiddenAll')}
@@ -403,11 +406,11 @@ export function ProfilePage({
                       key={r.category}
                       className={`rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} p-5 text-center`}
                     >
-                      <div className="text-xs font-bold text-[#4ADE80]">{r.category}</div>
+                      <div className="text-xs font-bold text-[#10b981]">{r.category}</div>
                       <div className="font-mono-tabular mt-1.5 text-3xl font-bold text-white">
                         {r.rating}
                       </div>
-                      <div className="mt-2 text-xs text-zinc-400">
+                      <div className="mt-2 text-xs text-slate-400">
                         {t('statsRecord', {
                           w: r.wins,
                           l: r.losses,
@@ -421,26 +424,29 @@ export function ProfilePage({
 
                 {games.length > 0 && (
                   <div className="space-y-2 pt-2">
-                    <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       {t('recentGamesTitle')}
                     </div>
                     {games.map((g) => (
                       <div
                         key={g.gameId}
-                        className={`flex items-center justify-between rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-2.5`}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-2.5`}
                       >
-                        <div className="text-xs">
-                          <span className="font-bold text-white">
-                            {g.white.username} vs {g.black.username}
-                          </span>
-                          <span className="ml-2 text-zinc-400">
-                            {g.timeControl} • {g.result ?? g.status}
-                          </span>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <MiniChessBoard2D fen={g.finalFen ?? DEFAULT_FEN} sizePx={56} />
+                          <div className="min-w-0 text-xs">
+                            <div className="truncate font-bold text-white">
+                              {g.white.username} vs {g.black.username}
+                            </div>
+                            <div className="text-slate-400">
+                              {g.timeControl} • {g.result ?? g.status}
+                            </div>
+                          </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => onReviewGame(g.gameId)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#4ADE80] px-3 py-1.5 text-xs font-bold text-[#05140A]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#10b981] px-3 py-1.5 text-xs font-bold text-[#05140A] hover:bg-[#34d399]"
                         >
                           <Microscope className="h-3.5 w-3.5" />
                           {t('inspectBtn')}
