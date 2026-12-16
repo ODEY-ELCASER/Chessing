@@ -363,9 +363,23 @@ export function HomePage({
         </div>
 
         {loadingGames ? (
-          <div className="py-8 text-center text-sm text-slate-400">{t('gamesLoading')}</div>
-        ) : hasGames ? (
           <div className="grid gap-4 md:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className={`flex animate-pulse items-center gap-3.5 rounded-2xl border ${theme.borderClass} ${theme.elevatedClass} p-3.5`}
+              >
+                <div className="h-[88px] w-[88px] shrink-0 rounded-lg bg-slate-800" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 w-20 rounded bg-slate-800" />
+                  <div className="h-4 w-28 rounded bg-slate-700" />
+                  <div className="h-3 w-16 rounded bg-slate-800" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : hasGames ? (
+          <div className="animate-content-handoff grid gap-4 md:grid-cols-3">
             {recentGames.map((g, idx) => {
               const isWhite = g.white.userId === profile.id;
               const opponent = isWhite ? g.black : g.white;

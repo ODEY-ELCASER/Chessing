@@ -272,9 +272,20 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#4ADE80] py-3 text-sm font-bold text-[#05140A] transition hover:bg-[#86EFAC] disabled:opacity-50"
+            className="toggle-squash relative w-full overflow-hidden rounded-xl bg-[#10b981] py-3 text-sm font-extrabold text-[#05140A] transition hover:bg-[#34d399] disabled:opacity-80"
           >
-            {loading ? t('processing') : mode === 'login' ? t('loginTab') : t('createAccount')}
+            {loading && (
+              <span
+                aria-hidden="true"
+                className="animate-btn-progress pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center justify-center gap-2">
+              {loading && (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#05140A] border-t-transparent" />
+              )}
+              {loading ? t('processing') : mode === 'login' ? t('loginTab') : t('createAccount')}
+            </span>
           </button>
 
           {mode === 'login' && (

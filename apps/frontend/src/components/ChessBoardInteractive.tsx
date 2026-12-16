@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { PromotionPiece } from '@chessing/shared';
-import { Box, Camera, Cpu, EyeOff, Palette, Settings, Volume2, VolumeX, X } from 'lucide-react';
+import { Box, Camera, Cpu, EyeOff, Globe, Palette, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import {
   BOARD_THEME_LIST,
   PIECE_SETS,
   useBoardStyles,
 } from '../lib/board-styles.ts';
 import { useFocusMode } from '../lib/chess-material.ts';
-import { useI18n } from '../lib/i18n.tsx';
+import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
 import { getPremoveTargets } from '../lib/premove.ts';
 import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
 import { ChessBoard3D, type BoardArrow, type CameraPreset } from './ChessBoard3D.tsx';
@@ -63,7 +63,7 @@ export function ChessBoardInteractive({
   onMove,
   showFocusModeToggle = false,
 }: ChessBoardInteractiveProps) {
-  const { t } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
     null,
@@ -398,7 +398,7 @@ export function ChessBoardInteractive({
             aria-label={t('settingsTab')}
             aria-expanded={settingsOpen}
             title={t('settingsTab')}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            className={`toggle-squash inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
               settingsOpen
                 ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
                 : 'border-slate-700 bg-slate-900/90 text-slate-300 hover:border-[#10b981] hover:text-white'
@@ -412,7 +412,7 @@ export function ChessBoardInteractive({
             <div
               role="dialog"
               aria-label={t('settingsTab')}
-              className="absolute top-full right-0 z-40 mt-2 max-h-[75vh] w-[min(22rem,calc(100vw-2rem))] space-y-4 overflow-y-auto rounded-2xl border border-slate-700 bg-[#0f172a] p-4 text-xs shadow-2xl"
+              className="animate-menu-origin absolute top-full right-0 z-40 mt-2 max-h-[75vh] w-[min(22rem,calc(100vw-2rem))] space-y-4 overflow-y-auto rounded-2xl border border-slate-700 bg-[#0f172a] p-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
@@ -488,14 +488,14 @@ export function ChessBoardInteractive({
                 <button
                   type="button"
                   onClick={handleToggleMute}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500"
+                  className="toggle-squash flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500"
                 >
                   <span className="inline-flex items-center gap-2">
                     {muted ? <VolumeX className="h-4 w-4 text-slate-500" /> : <Volume2 className="h-4 w-4 text-[#10b981]" />}
                     {muted ? t('soundOff') : t('soundOn')}
                   </span>
                   <span className={`h-4 w-7 rounded-full p-0.5 transition ${muted ? 'bg-slate-700' : 'bg-[#10b981]'}`}>
-                    <span className={`block h-3 w-3 rounded-full bg-white transition ${muted ? '' : 'translate-x-3'}`} />
+                    <span className={`block h-3 w-3 rounded-full bg-white transition-transform duration-200 ${muted ? '' : 'translate-x-3'}`} />
                   </span>
                 </button>
 
@@ -503,14 +503,14 @@ export function ChessBoardInteractive({
                   type="button"
                   disabled={show2D}
                   onClick={() => setPerformanceMode((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
+                  className="toggle-squash flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Cpu className={`h-4 w-4 ${performanceMode ? 'text-[#10b981]' : 'text-slate-500'}`} />
                     {t('perfMode')} (3D)
                   </span>
                   <span className={`h-4 w-7 rounded-full p-0.5 transition ${performanceMode ? 'bg-[#10b981]' : 'bg-slate-700'}`}>
-                    <span className={`block h-3 w-3 rounded-full bg-white transition ${performanceMode ? 'translate-x-3' : ''}`} />
+                    <span className={`block h-3 w-3 rounded-full bg-white transition-transform duration-200 ${performanceMode ? 'translate-x-3' : ''}`} />
                   </span>
                 </button>
 
@@ -519,17 +519,41 @@ export function ChessBoardInteractive({
                     type="button"
                     onClick={() => setFocusMode(!focusMode)}
                     aria-pressed={focusMode}
-                    className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500"
+                    className="toggle-squash flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500"
                   >
                     <span className="inline-flex items-center gap-2">
                       <EyeOff className={`h-4 w-4 ${focusMode ? 'text-[#10b981]' : 'text-slate-500'}`} />
                       {t('focusModeBtn')}
                     </span>
                     <span className={`h-4 w-7 rounded-full p-0.5 transition ${focusMode ? 'bg-[#10b981]' : 'bg-slate-700'}`}>
-                      <span className={`block h-3 w-3 rounded-full bg-white transition ${focusMode ? 'translate-x-3' : ''}`} />
+                      <span className={`block h-3 w-3 rounded-full bg-white transition-transform duration-200 ${focusMode ? 'translate-x-3' : ''}`} />
                     </span>
                   </button>
                 )}
+              </div>
+
+              {/* Language Selector inside In-Match Settings */}
+              <div className="space-y-2 border-t border-slate-800 pt-3">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <Globe className="h-3.5 w-3.5 text-[#10b981]" />
+                  {t('languageLabel')}
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {LANGUAGES.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => setLang(l.code)}
+                      className={`toggle-squash truncate rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                        lang === l.code
+                          ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
+                          : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* 2D Piece & Board Style */}

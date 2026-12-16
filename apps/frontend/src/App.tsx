@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   GameReviewDTO,
-  HealthResponse,
   ThemeId,
   TimeControlId,
   UserProfileDTO,
 } from '@chessing/shared';
-import { Home, LogOut, Radio, Swords, Trophy, User, Users, Wifi, WifiOff } from 'lucide-react';
+import { Home, LogOut, Swords, Trophy, User, Users } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { CrossedPawnsLogo } from './components/CrossedPawnsLogo.tsx';
 import { FriendsPage } from './components/FriendsPage.tsx';
@@ -19,7 +18,7 @@ import { PracticePage } from './components/PracticePage.tsx';
 import { ProfilePage } from './components/ProfilePage.tsx';
 import { SetPasswordForm } from './components/SetPasswordForm.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
-import { ApiError, fetchFollows, fetchHealth, syncProfile, updateSettings } from './lib/api.ts';
+import { ApiError, fetchFollows, syncProfile, updateSettings } from './lib/api.ts';
 import { LanguageSelector, useI18n } from './lib/i18n.tsx';
 import { connectSocket, type TypedClientSocket } from './lib/socket.ts';
 import { supabase } from './lib/supabase.ts';
@@ -28,19 +27,26 @@ import { THEMES } from './lib/theme.ts';
 type PageView = 'home' | 'lobby' | 'friends' | 'leaderboard' | 'profile' | 'practice';
 
 export function App() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [showSplash, setShowSplash] = useState(true);
   const [page, setPage] = useState<PageView>('home');
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfileDTO | null>(null);
   const [socket, setSocket] = useState<TypedClientSocket | null>(null);
-  const [socketReady, setSocketReady] = useState(false);
   const [profileUsername, setProfileUsername] = useState<string | null>(null);
   const [unreadDmCount, setUnreadDmCount] = useState(0);
   const [searchingTc, setSearchingTc] = useState<TimeControlId | null>(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [activeMatch, setActiveMatch] = useState<{ gameId: string; color: 'w' | 'b' } | null>(null);
+  const [logoutHoldPct, setLogoutHoldPct] = useState(0);
+  const logoutRafRef = useRef<number | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const tabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pillRect, setPillRect] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
 
   const pageRef = useRef<PageView>(page);
   pageRef.current = page;
@@ -70,17 +76,19 @@ export function App() {
 
   const theme = THEMES[themeId];
 
-  useEffect(() => {
-    let active = true;
-    fetchHealth()
-      .then((data) => {
-        if (active) setHealth(data);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  useLayoutEffect(() => {
+    const activeBtn = tabBtnRefs.current[page];
+    const navEl = navRef.current;
+    if (!activeBtn || !navEl) {
+      setPillRect((prev) => ({ ...prev, opacity: 0 }));
+      return;
+    }
+    setPillRect({
+      left: activeBtn.offsetLeft,
+      width: activeBtn.offsetWidth,
+      opacity: 1,
+    });
+  }, [page, lang, unreadDmCount, profile?.id, showSplash]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -148,18 +156,14 @@ export function App() {
   useEffect(() => {
     if (!accessToken) {
       setSocket(null);
-      setSocketReady(false);
       return;
     }
 
     const s = connectSocket(accessToken);
     setSocket(s);
-    s.on('session:ready', () => setSocketReady(true));
     s.on('disconnect', () => {
-      setSocketReady(false);
       setSearchingTc(null);
     });
-    s.on('connect_error', () => setSocketReady(false));
     s.on('queue:matched', ({ gameId, color }) => {
       setSearchingTc(null);
       setActiveMatch({ gameId, color });
@@ -180,7 +184,6 @@ export function App() {
     return () => {
       s.disconnect();
       setSocket(null);
-      setSocketReady(false);
     };
   }, [accessToken]);
 
@@ -195,6 +198,32 @@ export function App() {
         // Local theme already updated
       }
     }
+  }
+
+  function startLogoutHold() {
+    if (logoutRafRef.current !== null) cancelAnimationFrame(logoutRafRef.current);
+    const start = performance.now();
+    const duration = 850;
+    const step = (now: number) => {
+      const pct = Math.min(100, ((now - start) / duration) * 100);
+      setLogoutHoldPct(pct);
+      if (pct >= 100) {
+        logoutRafRef.current = null;
+        setLogoutHoldPct(0);
+        void handleSignOut();
+      } else {
+        logoutRafRef.current = requestAnimationFrame(step);
+      }
+    };
+    logoutRafRef.current = requestAnimationFrame(step);
+  }
+
+  function cancelLogoutHold() {
+    if (logoutRafRef.current !== null) {
+      cancelAnimationFrame(logoutRafRef.current);
+      logoutRafRef.current = null;
+    }
+    setLogoutHoldPct(0);
   }
 
   async function handleSignOut() {
@@ -252,7 +281,16 @@ export function App() {
             <span className="font-signature text-3xl text-white">Chessing</span>
           </button>
 
-          <nav className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
+          <nav ref={navRef} className="relative hidden items-center gap-1.5 text-sm font-semibold md:flex">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 bottom-0 rounded-xl bg-[#10b981]/15 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                left: pillRect.left,
+                width: pillRect.width,
+                opacity: pillRect.opacity,
+              }}
+            />
             {(
               [
                 ['home', t('navHome')],
@@ -264,6 +302,9 @@ export function App() {
             ).map(([id, label]) => (
               <button
                 key={id}
+                ref={(el) => {
+                  tabBtnRefs.current[id] = el;
+                }}
                 type="button"
                 onClick={() => {
                   if (id === 'profile') setProfileUsername(profile.username);
@@ -271,10 +312,10 @@ export function App() {
                   setActiveMatch(null);
                   setPage(id);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition ${
+                className={`toggle-squash relative z-10 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition-colors ${
                   page === id
-                    ? 'bg-[#10b981]/15 text-[#10b981]'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                    ? 'text-[#10b981]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <span>{label}</span>
@@ -290,32 +331,10 @@ export function App() {
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <LanguageSelector />
 
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ${
-                health
-                  ? 'bg-[#4ADE80]/10 text-[#4ADE80] ring-[#4ADE80]/30'
-                  : 'bg-zinc-900 text-zinc-400 ring-zinc-800'
-              }`}
-            >
-              {health ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-              {health ? t('statusApi') : t('statusOffline')}
-            </span>
-
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ${
-                socketReady
-                  ? 'bg-sky-500/10 text-sky-400 ring-sky-500/30'
-                  : 'bg-zinc-900 text-zinc-400 ring-zinc-800'
-              }`}
-            >
-              <Radio className="h-3 w-3" />
-              {socketReady ? t('statusWsConnected') : t('statusWsConnecting')}
-            </span>
-
             <button
               type="button"
               onClick={() => openProfile(profile.username)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 px-3 py-1 font-semibold text-white ring-1 ring-slate-700 transition hover:ring-[#10b981]"
+              className="toggle-squash inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 px-3 py-1 font-semibold text-white ring-1 ring-slate-700 transition hover:ring-[#10b981]"
             >
               <span>{profile.username}</span>
               <span className="font-mono-tabular text-[11px] font-bold text-[#10b981]">
@@ -325,11 +344,20 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1 rounded-full bg-[#4ADE80] px-3 py-1 font-bold text-[#05140A] hover:bg-[#86EFAC]"
+              onPointerDown={startLogoutHold}
+              onPointerUp={cancelLogoutHold}
+              onPointerLeave={cancelLogoutHold}
+              onPointerCancel={cancelLogoutHold}
+              title={t('signOut')}
+              className="toggle-squash relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-slate-700 bg-slate-900 px-3.5 py-1 font-bold text-slate-200 transition hover:border-red-500/60 hover:text-white select-none"
             >
-              <LogOut className="h-3 w-3" />
-              {t('signOut')}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 bg-red-500/35 transition-[width] duration-75"
+                style={{ width: `${logoutHoldPct}%` }}
+              />
+              <LogOut className="relative z-10 h-3 w-3 text-red-400" />
+              <span className="relative z-10">{t('signOut')}</span>
             </button>
           </div>
         </div>

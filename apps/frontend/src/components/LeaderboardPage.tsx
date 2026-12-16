@@ -145,13 +145,28 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-400">{t('leaderboardLoading')}</div>
+          <div className="space-y-2">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className={`grid animate-pulse grid-cols-[48px_1fr_130px_90px] items-center rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-3`}
+              >
+                <div className="h-4 w-6 rounded bg-slate-800" />
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-full bg-slate-800" />
+                  <div className="h-4 w-28 rounded bg-slate-700" />
+                </div>
+                <div className="ml-auto h-4 w-16 rounded bg-slate-800" />
+                <div className="ml-auto h-5 w-12 rounded bg-slate-800" />
+              </div>
+            ))}
+          </div>
         ) : entries.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-400">
             {t('leaderboardEmpty')}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="animate-content-handoff space-y-2">
             {entries
               .filter((row) =>
                 filterQuery.trim()
