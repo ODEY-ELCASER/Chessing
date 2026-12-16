@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { PromotionPiece } from '@chessing/shared';
-import { Camera, Cpu, Palette, Volume2, VolumeX } from 'lucide-react';
+import { Box, Camera, Cpu, EyeOff, Palette, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import {
   BOARD_THEME_LIST,
   PIECE_SETS,
   useBoardStyles,
 } from '../lib/board-styles.ts';
+import { useFocusMode } from '../lib/chess-material.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import { getPremoveTargets } from '../lib/premove.ts';
 import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
@@ -35,6 +36,8 @@ interface ChessBoardInteractiveProps {
   allowPremove?: boolean;
   lastMove?: { from: Square; to: Square } | null;
   onMove: (move: { from: Square; to: Square; promotion?: PromotionPiece }) => void;
+  /** Show the Focus Mode toggle inside the settings menu (live PvP games only) */
+  showFocusModeToggle?: boolean;
 }
 
 function squareToBoardPercent(
@@ -58,6 +61,7 @@ export function ChessBoardInteractive({
   allowPremove = false,
   lastMove,
   onMove,
+  showFocusModeToggle = false,
 }: ChessBoardInteractiveProps) {
   const { t } = useI18n();
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -80,7 +84,27 @@ export function ChessBoardInteractive({
   const [performanceMode, setPerformanceMode] = useState(false);
   const [use2DFallback, setUse2DFallback] = useState(true);
   const [muted, setMuted] = useState(() => isSoundMuted());
-  const [styleOpen, setStyleOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
+  const [focusMode, setFocusMode] = useFocusMode();
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onDown = (e: globalThis.MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [settingsOpen]);
   const { pieceSet, boardTheme, setPieceSet, setBoardTheme } = useBoardStyles();
 
   // 2D Drag & right-click pointer state
@@ -365,149 +389,218 @@ export function ChessBoardInteractive({
 
   return (
     <div className="relative space-y-3">
-      {/* Camera, Audio & Performance Mode Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/90 p-1">
-          <Camera className="ml-2 h-3.5 w-3.5 text-[#4ADE80]" />
-          {(
-            [
-              ['white', t('camWhite')],
-              ['black', t('camBlack')],
-              ['free', t('camFree')],
-            ] as const
-          ).map(([preset, label]) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => setCameraPreset(preset)}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition ${
-                cameraPreset === preset
-                  ? 'bg-[#4ADE80] text-[#05140A]'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Top-right Settings Gear: camera, sound, performance, 2D/3D, piece & board style, focus mode */}
+      <div className="flex items-center justify-end">
+        <div ref={settingsRef} className="relative">
           <button
             type="button"
-            onClick={handleToggleMute}
-            title={muted ? t('soundOn') : t('soundOff')}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold transition ${
-              muted
-                ? 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-white'
-                : 'border-[#4ADE80]/40 bg-[#1B3B28]/40 text-[#4ADE80]'
-            }`}
-          >
-            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            {muted ? t('soundOff') : t('soundOn')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPerformanceMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold transition ${
-              performanceMode
-                ? 'border-[#4ADE80] bg-[#1B3B28]/60 text-[#4ADE80]'
-                : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Cpu className="h-3.5 w-3.5" />
-            {performanceMode ? t('perfModeOn') : t('perfMode')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStyleOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold transition ${
-              styleOpen
+            onClick={() => setSettingsOpen((v) => !v)}
+            aria-label={t('settingsTab')}
+            aria-expanded={settingsOpen}
+            title={t('settingsTab')}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              settingsOpen
                 ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
-                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-[#10b981]'
+                : 'border-slate-700 bg-slate-900/90 text-slate-300 hover:border-[#10b981] hover:text-white'
             }`}
           >
-            <Palette className="h-3.5 w-3.5" />
-            {t('boardStyleBtn')}
+            <Settings className={`h-4 w-4 transition-transform ${settingsOpen ? 'rotate-90' : ''}`} />
+            {t('settingsTab')}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setUse2DFallback((v) => !v)}
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 font-semibold text-slate-300 hover:border-[#10b981]"
-          >
-            {show2D ? t('switchTo3D') : t('switchTo2D')}
-          </button>
+          {settingsOpen && (
+            <div
+              role="dialog"
+              aria-label={t('settingsTab')}
+              className="absolute top-full right-0 z-40 mt-2 max-h-[75vh] w-[min(22rem,calc(100vw-2rem))] space-y-4 overflow-y-auto rounded-2xl border border-slate-700 bg-[#0f172a] p-4 text-xs shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                  <Settings className="h-4 w-4 text-[#10b981]" />
+                  {t('settingsTab')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  aria-label={t('closeBtn')}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* View: 2D / 3D */}
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => setUse2DFallback(true)}
+                  className={`rounded-lg py-1.5 font-bold transition ${
+                    show2D ? 'bg-[#10b981] text-[#05140A]' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  2D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUse2DFallback(false)}
+                  className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 font-bold transition ${
+                    !show2D ? 'bg-[#10b981] text-[#05140A]' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Box className="h-3.5 w-3.5" />
+                  3D
+                </button>
+              </div>
+
+              {/* Camera / Board orientation */}
+              <div>
+                <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <Camera className="h-3.5 w-3.5 text-[#10b981]" />
+                  {t('camWhite')} / {t('camBlack')}
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ['white', t('camWhite')],
+                      ['black', t('camBlack')],
+                      ['free', t('camFree')],
+                    ] as const
+                  ).map(([preset, label]) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={preset === 'free' && show2D}
+                      onClick={() => setCameraPreset(preset)}
+                      className={`truncate rounded-lg border px-2 py-1.5 font-semibold transition disabled:opacity-40 ${
+                        cameraPreset === preset
+                          ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
+                          : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Toggles: Sound, Performance, Focus Mode */}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {muted ? <VolumeX className="h-4 w-4 text-slate-500" /> : <Volume2 className="h-4 w-4 text-[#10b981]" />}
+                    {muted ? t('soundOff') : t('soundOn')}
+                  </span>
+                  <span className={`h-4 w-7 rounded-full p-0.5 transition ${muted ? 'bg-slate-700' : 'bg-[#10b981]'}`}>
+                    <span className={`block h-3 w-3 rounded-full bg-white transition ${muted ? '' : 'translate-x-3'}`} />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={show2D}
+                  onClick={() => setPerformanceMode((v) => !v)}
+                  className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Cpu className={`h-4 w-4 ${performanceMode ? 'text-[#10b981]' : 'text-slate-500'}`} />
+                    {t('perfMode')} (3D)
+                  </span>
+                  <span className={`h-4 w-7 rounded-full p-0.5 transition ${performanceMode ? 'bg-[#10b981]' : 'bg-slate-700'}`}>
+                    <span className={`block h-3 w-3 rounded-full bg-white transition ${performanceMode ? 'translate-x-3' : ''}`} />
+                  </span>
+                </button>
+
+                {showFocusModeToggle && (
+                  <button
+                    type="button"
+                    onClick={() => setFocusMode(!focusMode)}
+                    aria-pressed={focusMode}
+                    className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 font-semibold text-slate-200 hover:border-slate-500"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <EyeOff className={`h-4 w-4 ${focusMode ? 'text-[#10b981]' : 'text-slate-500'}`} />
+                      {t('focusModeBtn')}
+                    </span>
+                    <span className={`h-4 w-7 rounded-full p-0.5 transition ${focusMode ? 'bg-[#10b981]' : 'bg-slate-700'}`}>
+                      <span className={`block h-3 w-3 rounded-full bg-white transition ${focusMode ? 'translate-x-3' : ''}`} />
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* 2D Piece & Board Style */}
+              {show2D && (
+                <div className="space-y-3 border-t border-slate-800 pt-3">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <Palette className="h-3.5 w-3.5 text-[#10b981]" />
+                    {t('boardStyleBtn')}
+                  </div>
+                  <div>
+                    <div className="mb-1.5 text-[11px] font-semibold text-slate-400">{t('pieceSetLabel')}</div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {PIECE_SETS.map((ps) => {
+                        const active = pieceSet === ps.id;
+                        return (
+                          <button
+                            key={ps.id}
+                            type="button"
+                            onClick={() => setPieceSet(ps.id)}
+                            className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left font-semibold transition ${
+                              active
+                                ? 'border-[#10b981] bg-[#10b981]/15 text-white'
+                                : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                            }`}
+                          >
+                            <span
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                              style={{ backgroundColor: boardTheme.lightHex }}
+                            >
+                              <ChessPieceSvg color="w" type="n" pieceSet={ps.id} className="h-5 w-5" />
+                            </span>
+                            <span className="truncate">{t(ps.labelKey)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="mb-1.5 text-[11px] font-semibold text-slate-400">{t('boardThemeLabel')}</div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {BOARD_THEME_LIST.map((bt) => {
+                        const active = boardTheme.id === bt.id;
+                        return (
+                          <button
+                            key={bt.id}
+                            type="button"
+                            onClick={() => setBoardTheme(bt.id)}
+                            className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left font-semibold transition ${
+                              active
+                                ? 'border-[#10b981] bg-[#10b981]/15 text-white'
+                                : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
+                            }`}
+                          >
+                            <span className="grid h-5 w-5 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded border border-slate-600">
+                              <span style={{ backgroundColor: bt.lightHex }} />
+                              <span style={{ backgroundColor: bt.darkHex }} />
+                              <span style={{ backgroundColor: bt.darkHex }} />
+                              <span style={{ backgroundColor: bt.lightHex }} />
+                            </span>
+                            <span className="truncate">{t(bt.labelKey)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      {/* 2D Piece & Board Style Customizer */}
-      {styleOpen && show2D && (
-        <div className="rounded-2xl border border-slate-700 bg-[#1e293b] p-4 shadow-xl space-y-3">
-          <div>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {t('pieceSetLabel')}
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {PIECE_SETS.map((ps) => {
-                const active = pieceSet === ps.id;
-                return (
-                  <button
-                    key={ps.id}
-                    type="button"
-                    onClick={() => setPieceSet(ps.id)}
-                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
-                      active
-                        ? 'border-[#10b981] bg-[#10b981]/15 text-white'
-                        : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
-                    }`}
-                  >
-                    <div
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-                      style={{ backgroundColor: boardTheme.lightHex }}
-                    >
-                      <ChessPieceSvg color="w" type="n" pieceSet={ps.id} className="h-6 w-6" />
-                    </div>
-                    <span className="truncate">{t(ps.labelKey)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {t('boardThemeLabel')}
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {BOARD_THEME_LIST.map((bt) => {
-                const active = boardTheme.id === bt.id;
-                return (
-                  <button
-                    key={bt.id}
-                    type="button"
-                    onClick={() => setBoardTheme(bt.id)}
-                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
-                      active
-                        ? 'border-[#10b981] bg-[#10b981]/15 text-white'
-                        : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
-                    }`}
-                  >
-                    <span className="grid h-5 w-5 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded border border-slate-600">
-                      <span style={{ backgroundColor: bt.lightHex }} />
-                      <span style={{ backgroundColor: bt.darkHex }} />
-                      <span style={{ backgroundColor: bt.darkHex }} />
-                      <span style={{ backgroundColor: bt.lightHex }} />
-                    </span>
-                    <span className="truncate">{t(bt.labelKey)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Premove Indicator Banner */}
       {queuedPremove && (

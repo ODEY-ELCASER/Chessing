@@ -16,7 +16,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Eye,
-  EyeOff,
   Flag,
   Handshake,
   MessageSquare,
@@ -66,7 +65,7 @@ export function GameRoomPage({
 }: GameRoomPageProps) {
   const { lang, t } = useI18n();
   const { pieceSet } = useBoardStyles();
-  const [focusMode, setFocusMode] = useFocusMode();
+  const [focusMode] = useFocusMode();
   const [game, setGame] = useState<GameStateDTO | null>(null);
   const [ended, setEnded] = useState<GameEndedDTO | null>(null);
   const [showResultModal, setShowResultModal] = useState(false);
@@ -327,30 +326,12 @@ export function GameRoomPage({
             {t('backToLobby')}
           </button>
 
-          <div className="flex items-center gap-2">
-            {!isSpectator && (
-              <button
-                type="button"
-                onClick={() => setFocusMode(!focusMode)}
-                aria-pressed={focusMode}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
-                  focusMode
-                    ? 'border-[#10b981] bg-[#10b981]/15 text-[#10b981]'
-                    : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {focusMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                {focusMode ? t('focusModeActive') : t('focusModeBtn')}
-              </button>
-            )}
-
-            {isSpectator && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10b981]/15 px-3 py-1 text-xs font-bold text-[#10b981]">
-                <Eye className="h-3.5 w-3.5" />
-                {t('spectatorMode')}
-              </span>
-            )}
-          </div>
+          {isSpectator && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10b981]/15 px-3 py-1 text-xs font-bold text-[#10b981]">
+              <Eye className="h-3.5 w-3.5" />
+              {t('spectatorMode')}
+            </span>
+          )}
         </div>
 
         {reconnectRemainingSec !== null && (
@@ -412,6 +393,7 @@ export function GameRoomPage({
           allowPremove={!isSpectator && !isViewingHistory && game.status === 'ACTIVE' && !ended}
           lastMove={displayLastMove}
           onMove={handleMove}
+          showFocusModeToggle={!isSpectator}
         />
 
         {/* Bottom Player Bar */}
