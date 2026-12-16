@@ -53,7 +53,9 @@ export function PracticePage({
       : thinking
         ? t('aiThinking')
         : chess.turn() === playerColor
-          ? t('yourTurnWhite')
+          ? playerColor === 'w'
+            ? t('yourTurnWhite')
+            : `${t('yourTurnWhite').replace(/\(.*\)/, '').trim()} (${t('blackSideLabel')})`
           : t('aiTurnBlack');
 
   useEffect(() => {

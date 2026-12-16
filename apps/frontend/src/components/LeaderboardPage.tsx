@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LeaderboardCategory, LeaderboardEntryDTO } from '@chessing/shared';
-import { Crown, Medal, Trophy } from 'lucide-react';
+import { Crown, Medal, Search, Trophy } from 'lucide-react';
 import { fetchLeaderboard } from '../lib/api.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import type { ThemePalette } from '../lib/theme.ts';
@@ -21,6 +21,7 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
   const [category, setCategory] = useState<LeaderboardCategory>('OVERALL');
   const [entries, setEntries] = useState<LeaderboardEntryDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filterQuery, setFilterQuery] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -86,13 +87,31 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
                 key={top.userId}
                 type="button"
                 onClick={() => onOpenProfile(top.username)}
-                className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition hover:scale-[1.01] ${podiumStyle}`}
+                className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition hover:scale-[1.01] ${podiumStyle}`}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950/50">
-                  {top.rank === 1 ? <Crown className="h-5 w-5" /> : <Medal className="h-5 w-5" />}
+                <div className="relative shrink-0">
+                  {top.avatarUrl ? (
+                    <img
+                      src={top.avatarUrl}
+                      alt={top.username}
+                      className="h-12 w-12 rounded-full border-2 border-current object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-current bg-slate-950/70 text-sm font-extrabold text-white">
+                      {top.username.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-950 ring-1 ring-current">
+                    {top.rank === 1 ? <Crown className="h-3 w-3" /> : <Medal className="h-3 w-3" />}
+                  </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-extrabold uppercase">#{top.rank}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold uppercase">#{top.rank}</span>
+                    <span className="text-[11px] text-slate-400">
+                      {t('matchCountUnit', { count: top.gamesPlayed })}
+                    </span>
+                  </div>
                   <div className="truncate text-sm font-bold text-white">{top.username}</div>
                   <div className="font-mono-tabular text-xs font-extrabold text-[#10b981]">
                     {top.rating} ELO
@@ -105,7 +124,20 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
       )}
 
       <div className={`rounded-2xl border ${theme.borderClass} ${theme.surfaceClass} p-5`}>
-        <div className="mb-3 grid grid-cols-[48px_1fr_130px_90px] items-center px-4 text-xs font-bold uppercase tracking-wider text-zinc-500">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              placeholder={t('searchPlayerPlaceholder')}
+              className={`w-full rounded-xl border ${theme.borderClass} ${theme.elevatedClass} py-2 pr-3 pl-8 text-xs text-white outline-none focus:border-[#10b981]`}
+            />
+          </div>
+        </div>
+
+        <div className="mb-3 grid grid-cols-[48px_1fr_130px_90px] items-center px-4 text-xs font-bold uppercase tracking-wider text-slate-500">
           <span>#</span>
           <span>{t('colPlayer')}</span>
           <span className="text-right">{t('colTotalGames')}</span>
@@ -113,23 +145,29 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-zinc-400">{t('leaderboardLoading')}</div>
+          <div className="py-12 text-center text-sm text-slate-400">{t('leaderboardLoading')}</div>
         ) : entries.length === 0 ? (
-          <div className="py-12 text-center text-sm text-zinc-400">
+          <div className="py-12 text-center text-sm text-slate-400">
             {t('leaderboardEmpty')}
           </div>
         ) : (
           <div className="space-y-2">
-            {entries.map((row) => (
+            {entries
+              .filter((row) =>
+                filterQuery.trim()
+                  ? row.username.toLowerCase().includes(filterQuery.trim().toLowerCase())
+                  : true,
+              )
+              .map((row) => (
               <button
                 key={row.userId}
                 type="button"
                 onClick={() => onOpenProfile(row.username)}
-                className={`grid w-full grid-cols-[48px_1fr_130px_90px] items-center rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-3 text-left transition hover:border-[#4ADE80]/60`}
+                className={`grid w-full grid-cols-[48px_1fr_130px_90px] items-center rounded-xl border ${theme.borderClass} ${theme.elevatedClass} px-4 py-3 text-left transition hover:border-[#10b981]/60`}
               >
                 <span
                   className={`font-mono-tabular text-sm font-bold ${
-                    row.rank <= 3 ? 'text-[#4ADE80]' : 'text-zinc-400'
+                    row.rank <= 3 ? 'text-[#10b981]' : 'text-slate-400'
                   }`}
                 >
                   #{row.rank}
@@ -140,20 +178,20 @@ export function LeaderboardPage({ theme, onOpenProfile }: LeaderboardPageProps) 
                     <img
                       src={row.avatarUrl}
                       alt={row.username}
-                      className="h-9 w-9 rounded-full border border-[#4ADE80] object-cover"
+                      className="h-9 w-9 rounded-full border border-[#10b981] object-cover"
                     />
                   ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#4ADE80] bg-zinc-800 text-xs font-bold text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#10b981] bg-slate-800 text-xs font-bold text-white">
                       {row.username.slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <span className="truncate text-sm font-bold text-white">{row.username}</span>
                 </div>
 
-                <span className="text-right text-sm text-zinc-400">
+                <span className="text-right text-sm text-slate-400">
                   {t('matchCountUnit', { count: row.gamesPlayed })}
                 </span>
-                <span className="font-mono-tabular text-right text-lg font-bold text-[#4ADE80]">
+                <span className="font-mono-tabular text-right text-lg font-bold text-[#10b981]">
                   {row.rating}
                 </span>
               </button>
