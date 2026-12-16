@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { DirectMessageDTO } from '@chessing/shared';
-import { env } from './config/env.js';
+import { env, isProd } from './config/env.js';
 import type { GameManager } from './game/game-manager.js';
 import { logger } from './lib/logger.js';
 import type { ChallengeService } from './matchmaking/challenge-service.js';
@@ -40,6 +40,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
+  // Force HTTPS in production (skipping internal /health probe)
+  app.use((req, res, next) => {
+    if (isProd && req.path !== '/health' && req.headers['x-forwarded-proto'] === 'http' && req.headers.host) {
+      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    }
+    return next();
+  });
+
   app.use(
     pinoHttp({
       logger,
@@ -52,7 +60,34 @@ export function createApp(options: CreateAppOptions = {}): Express {
       autoLogging: { ignore: (req) => req.url === '/health' },
     }),
   );
-  app.use(helmet());
+  app.use(
+    helmet({
+      hsts: { maxAge: 31_536_000, includeSubDomains: true, preload: true },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      noSniff: true,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'none'"],
+        },
+      },
+    }),
+  );
+
+  // Basic bot & automated scanner protection for API routes
+  const BLOCKED_BOT_RE = /\b(sqlmap|nikto|nessus|masscan|zgrab|nmap|dirbuster|gobuster)\b/i;
+  app.use('/api/v1', (req, res, next) => {
+    const ua = req.headers['user-agent'];
+    if (isProd && (!ua || !ua.trim())) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Automated access blocked' } });
+    }
+    if (typeof ua === 'string' && BLOCKED_BOT_RE.test(ua)) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Automated access blocked' } });
+    }
+    return next();
+  });
   app.use(
     cors({
       origin: env.CORS_ORIGINS,
@@ -70,7 +105,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   });
   const authLimiter = createRateLimiter({
     prefix: 'auth',
-    limit: 30,
+    limit: 20,
     window: '60 s',
     windowMs: 60_000,
   });

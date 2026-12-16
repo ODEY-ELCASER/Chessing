@@ -26,7 +26,10 @@ export class ChatFilter {
   }
 
   checkAndSanitize(userId: string, rawText: string): ChatCheckResult {
-    const trimmed = rawText.replace(/\s+/g, ' ').trim();
+    const trimmed = rawText
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!trimmed) {
       return { ok: false, code: 'INVALID_CHAT', message: 'Chat message cannot be empty' };
     }

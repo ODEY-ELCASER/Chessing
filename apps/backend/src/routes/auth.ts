@@ -18,9 +18,9 @@ const AvatarUrlSchema = z
   .max(65_536, 'Avatar image is too large')
   .refine(
     (val) =>
-      /^https?:\/\/.+/.test(val) ||
+      /^https:\/\/.+/.test(val) ||
       /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
-    'Avatar must be an http(s) URL or compressed PNG/JPEG/WebP data URI',
+    'Avatar must be an https URL or compressed PNG/JPEG/WebP data URI',
   )
   .nullable()
   .optional();
