@@ -37,7 +37,6 @@ import { supabase } from '../lib/supabase.ts';
 import { THEME_LIST, type ThemePalette } from '../lib/theme.ts';
 import { ChessPieceSvg } from './ChessPieceSvg.tsx';
 import { MiniChessBoard2D } from './MiniChessBoard2D.tsx';
-import { SetPasswordForm } from './SetPasswordForm.tsx';
 
 const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -605,10 +604,6 @@ export function ProfilePage({
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className={`rounded-xl border ${theme.borderClass} ${theme.elevatedClass} p-4`}>
-              <SetPasswordForm />
             </div>
 
             {saveError && (
