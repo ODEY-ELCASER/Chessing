@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { isProfaneUsername } from '@chessing/shared';
+import { Eye, EyeOff } from 'lucide-react';
 import { LanguageSelector, useI18n } from '../lib/i18n.tsx';
 import { CrossedPawnsLogo } from './CrossedPawnsLogo.tsx';
 import { MiniChessBoard2D } from './MiniChessBoard2D.tsx';
@@ -18,6 +19,9 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
@@ -44,6 +48,10 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
         if (signInError) throw signInError;
         onSuccess?.();
       } else {
+        if (password !== confirmPassword) {
+          setError(t('passwordMismatch'));
+          return;
+        }
         const cleanUsername = username.trim();
         if (cleanUsername && isProfaneUsername(cleanUsername)) {
           setError(t('usernameProfane'));
@@ -240,16 +248,53 @@ export function AuthScreen({ initialError = null, onSuccess }: AuthScreenProps) 
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               {t('passwordLabel')}
             </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-[#1E2026] bg-[#050507] px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none focus:border-[#4ADE80]"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-[#1E2026] bg-[#050507] py-3 pr-11 pl-4 text-sm text-white placeholder-zinc-600 outline-none focus:border-[#10b981]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="toggle-squash absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-white"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
+
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                {t('registerConfirmPassword')}
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-[#1E2026] bg-[#050507] py-3 pr-11 pl-4 text-sm text-white placeholder-zinc-600 outline-none focus:border-[#10b981]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="toggle-squash absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-white"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )}
 
           {!isSupabaseConfigured && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">

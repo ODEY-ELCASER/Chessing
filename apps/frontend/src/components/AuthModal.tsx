@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { isProfaneUsername } from '@chessing/shared';
-import { X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
 import { supabase } from '../lib/supabase.ts';
 
@@ -14,6 +14,9 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +44,10 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         if (signInError) throw signInError;
         onClose();
       } else {
+        if (password !== confirmPassword) {
+          setError(t('passwordMismatch'));
+          return;
+        }
         const cleanUsername = username.trim();
         if (cleanUsername && isProfaneUsername(cleanUsername)) {
           setError(t('usernameProfane'));
@@ -158,16 +165,53 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t('passwordLabel')}</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pr-10 pl-3.5 text-sm text-white outline-none focus:border-emerald-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400 hover:text-white"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
+
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                {t('registerConfirmPassword')}
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pr-10 pl-3.5 text-sm text-white outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400 hover:text-white"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )}
 
           {error && (
             <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
