@@ -60,6 +60,7 @@ export interface GameManagerOptions {
 
 export class GameManager {
   private readonly games = new Map<string, ActiveGameSession>();
+  private readonly moveWriteQueues = new Map<string, Promise<void>>();
   private readonly persistence: GamePersistence;
   private readonly callbacks: GameLifecycleCallbacks;
   private readonly applyRatings?: GameManagerOptions['applyRatings'];
@@ -278,10 +279,18 @@ export class GameManager {
     };
     session.moveRecords.push(moveRecord);
 
-    await this.persistence.onMoveRecorded({
-      gameId: session.gameId,
-      ...moveRecord,
-    });
+    // Enqueue DB move write asynchronously in strict per-game order so live broadcast is instant
+    const prevWrite = this.moveWriteQueues.get(session.gameId) ?? Promise.resolve();
+    const nextWrite = prevWrite
+      .catch(() => {})
+      .then(() =>
+        this.persistence.onMoveRecorded({
+          gameId: session.gameId,
+          ...moveRecord,
+        }),
+      )
+      .catch(() => {});
+    this.moveWriteQueues.set(session.gameId, nextWrite);
 
     const confirmed = {
       gameId: session.gameId,
@@ -553,6 +562,13 @@ export class GameManager {
     const pgn = session.chess.pgn();
     const endedAt = new Date(this.nowEpoch());
     session.endedAt = endedAt;
+
+    // Ensure all queued move writes finish before persisting game completion
+    const pendingMoves = this.moveWriteQueues.get(session.gameId);
+    if (pendingMoves) {
+      await pendingMoves;
+      this.moveWriteQueues.delete(session.gameId);
+    }
 
     let whiteRatingDelta = 0;
     let blackRatingDelta = 0;

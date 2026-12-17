@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type {
   ChatMessageDTO,
@@ -55,6 +55,85 @@ function formatClock(ms: number): string {
   return `${min}:${String(sec).padStart(2, '0')}`;
 }
 
+/**
+ * Isolated ticking clock component so 100ms updates NEVER re-render the chessboard or GameRoomPage.
+ */
+function MatchClock({
+  baseRemainingMs,
+  lastSyncAt,
+  isRunning,
+  playLowTimeAlert,
+}: {
+  baseRemainingMs: number;
+  lastSyncAt: number;
+  isRunning: boolean;
+  playLowTimeAlert: boolean;
+}) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const lastLowSecRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isRunning) return;
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [isRunning, lastSyncAt]);
+
+  const remaining = isRunning
+    ? Math.max(0, baseRemainingMs - Math.max(0, nowMs - lastSyncAt))
+    : Math.max(0, baseRemainingMs);
+
+  useEffect(() => {
+    if (!playLowTimeAlert || !isRunning || remaining <= 0 || remaining >= 10_000) {
+      lastLowSecRef.current = null;
+      return;
+    }
+    const sec = Math.floor(remaining / 1000);
+    if (lastLowSecRef.current !== sec) {
+      lastLowSecRef.current = sec;
+      playChessSound('lowTime');
+    }
+  }, [playLowTimeAlert, isRunning, remaining]);
+
+  return (
+    <div
+      className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
+        isRunning
+          ? remaining < 10_000
+            ? 'bg-red-500 text-white'
+            : 'bg-[#10b981] text-[#05140A]'
+          : 'bg-slate-900 text-slate-300'
+      }`}
+    >
+      {formatClock(remaining)}
+    </div>
+  );
+}
+
+function ReconnectBanner({
+  deadline,
+  formatLabel,
+}: {
+  deadline: number;
+  formatLabel: (sec: number) => string;
+}) {
+  const [sec, setSec] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+  useEffect(() => {
+    setSec(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = setInterval(() => {
+      setSec(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    }, 500);
+    return () => clearInterval(timer);
+  }, [deadline]);
+
+  return (
+    <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-300">
+      <WifiOff className="h-4 w-4" />
+      {formatLabel(sec)}
+    </div>
+  );
+}
+
 export function GameRoomPage({
   gameId,
   profile,
@@ -74,7 +153,6 @@ export function GameRoomPage({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [incomingDrawFrom, setIncomingDrawFrom] = useState<'w' | 'b' | null>(null);
   const [disconnectDeadline, setDisconnectDeadline] = useState<number | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const [lastSyncAt, setLastSyncAt] = useState(() => Date.now());
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
@@ -87,12 +165,8 @@ export function GameRoomPage({
     san: string;
   } | null>(null);
   const optimisticSanRef = useRef<string | null>(null);
-  const lastLowTimeSecRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 100);
-    return () => clearInterval(timer);
-  }, []);
+  const gameFenRef = useRef<string | null>(null);
+  gameFenRef.current = game?.fen ?? null;
 
   useEffect(() => {
     if (!socket) return;
@@ -213,41 +287,37 @@ export function GameRoomPage({
         : null
     : null;
   const isSpectator = myColor === null;
-  const elapsedSinceSync =
-    game && game.status === 'ACTIVE' && !ended ? Math.max(0, nowMs - lastSyncAt) : 0;
-  const whiteClock = game
-    ? game.turn === 'w'
-      ? Math.max(0, game.whiteRemainingMs - elapsedSinceSync)
-      : game.whiteRemainingMs
-    : 0;
-  const blackClock = game
-    ? game.turn === 'b'
-      ? Math.max(0, game.blackRemainingMs - elapsedSinceSync)
-      : game.blackRemainingMs
-    : 0;
 
-  const myRemainingClock = myColor === 'w' ? whiteClock : myColor === 'b' ? blackClock : null;
-  const isMyLowTime =
-    Boolean(game) &&
-    !isSpectator &&
-    game?.status === 'ACTIVE' &&
-    !ended &&
-    game?.turn === myColor &&
-    myRemainingClock !== null &&
-    myRemainingClock > 0 &&
-    myRemainingClock < 10_000;
-
-  useEffect(() => {
-    if (!isMyLowTime || myRemainingClock === null) {
-      lastLowTimeSecRef.current = null;
-      return;
-    }
-    const sec = Math.floor(myRemainingClock / 1000);
-    if (lastLowTimeSecRef.current !== sec) {
-      lastLowTimeSecRef.current = sec;
-      playChessSound('lowTime');
-    }
-  }, [isMyLowTime, myRemainingClock]);
+  const handleMove = useCallback(
+    (move: { from: Square; to: Square; promotion?: PromotionPiece }) => {
+      const currentFen = gameFenRef.current;
+      if (!socket || !currentFen || isSpectator || ended) return;
+      try {
+        const localChess = new Chess(currentFen);
+        const applied = localChess.move(move);
+        if (applied) {
+          optimisticSanRef.current = applied.san;
+          setOptimistic({
+            fen: localChess.fen(),
+            turn: localChess.turn(),
+            lastMove: { from: move.from, to: move.to },
+            san: applied.san,
+          });
+          playSoundForSan(applied.san);
+        }
+      } catch {
+        // Fall back to server validation
+      }
+      socket.emit('game:move', { gameId, ...move }, (ack) => {
+        if (!ack.ok) {
+          optimisticSanRef.current = null;
+          setOptimistic(null);
+          setErrorMsg(ack.message);
+        }
+      });
+    },
+    [socket, gameId, isSpectator, ended],
+  );
 
   const historySnapshot = useMemo(() => {
     if (!game || viewPly === null) return null;
@@ -289,37 +359,6 @@ export function GameRoomPage({
     );
   }
 
-  const reconnectRemainingSec = disconnectDeadline
-    ? Math.max(0, Math.ceil((disconnectDeadline - nowMs) / 1000))
-    : null;
-
-  function handleMove(move: { from: Square; to: Square; promotion?: PromotionPiece }) {
-    if (!socket || !game || isSpectator || ended) return;
-    try {
-      const localChess = new Chess(game.fen);
-      const applied = localChess.move(move);
-      if (applied) {
-        optimisticSanRef.current = applied.san;
-        setOptimistic({
-          fen: localChess.fen(),
-          turn: localChess.turn(),
-          lastMove: { from: move.from, to: move.to },
-          san: applied.san,
-        });
-        playSoundForSan(applied.san);
-      }
-    } catch {
-      // Fall back to server validation
-    }
-    socket.emit('game:move', { gameId, ...move }, (ack) => {
-      if (!ack.ok) {
-        optimisticSanRef.current = null;
-        setOptimistic(null);
-        setErrorMsg(ack.message);
-      }
-    });
-  }
-
   function handleSendChat() {
     if (!socket || !chatInput.trim() || isSpectator) return;
     socket.emit('chat:send', { gameId, text: chatInput.trim() });
@@ -335,10 +374,10 @@ export function GameRoomPage({
 
   const topPlayer = myColor === 'b' ? game.white : game.black;
   const bottomPlayer = myColor === 'b' ? game.black : game.white;
-  const topClock = myColor === 'b' ? whiteClock : blackClock;
-  const bottomClock = myColor === 'b' ? blackClock : whiteClock;
-  const topActive = game.status === 'ACTIVE' && effectiveTurn === (myColor === 'b' ? 'w' : 'b');
-  const bottomActive = game.status === 'ACTIVE' && effectiveTurn === (myColor === 'b' ? 'b' : 'w');
+  const topBaseMs = myColor === 'b' ? game.whiteRemainingMs : game.blackRemainingMs;
+  const bottomBaseMs = myColor === 'b' ? game.blackRemainingMs : game.whiteRemainingMs;
+  const topActive = game.status === 'ACTIVE' && !ended && effectiveTurn === (myColor === 'b' ? 'w' : 'b');
+  const bottomActive = game.status === 'ACTIVE' && !ended && effectiveTurn === (myColor === 'b' ? 'b' : 'w');
 
   const { whiteLead, blackLead, capturedByWhite, capturedByBlack } =
     computeMaterialAndCaptures(displayFen);
@@ -373,11 +412,11 @@ export function GameRoomPage({
           )}
         </div>
 
-        {reconnectRemainingSec !== null && (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-300">
-            <WifiOff className="h-4 w-4" />
-            {t('opponentDisconnected', { sec: reconnectRemainingSec })}
-          </div>
+        {disconnectDeadline !== null && (
+          <ReconnectBanner
+            deadline={disconnectDeadline}
+            formatLabel={(sec) => t('opponentDisconnected', { sec })}
+          />
         )}
 
         {/* Top Player Bar */}
@@ -412,17 +451,12 @@ export function GameRoomPage({
               </span>
             )}
           </div>
-          <div
-            className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
-              topActive
-                ? topClock < 10_000
-                  ? 'bg-red-500 text-white'
-                  : 'bg-[#10b981] text-[#05140A]'
-                : 'bg-slate-900 text-slate-300'
-            }`}
-          >
-            {formatClock(topClock)}
-          </div>
+          <MatchClock
+            baseRemainingMs={topBaseMs}
+            lastSyncAt={lastSyncAt}
+            isRunning={topActive}
+            playLowTimeAlert={false}
+          />
         </div>
 
         <ChessBoardInteractive
@@ -463,17 +497,12 @@ export function GameRoomPage({
               </span>
             )}
           </div>
-          <div
-            className={`font-mono-tabular rounded-lg px-3 py-1 text-lg font-bold ${
-              bottomActive
-                ? bottomClock < 10_000
-                  ? 'bg-red-500 text-white'
-                  : 'bg-[#10b981] text-[#05140A]'
-                : 'bg-slate-900 text-slate-300'
-            }`}
-          >
-            {formatClock(bottomClock)}
-          </div>
+          <MatchClock
+            baseRemainingMs={bottomBaseMs}
+            lastSyncAt={lastSyncAt}
+            isRunning={bottomActive}
+            playLowTimeAlert={!isSpectator}
+          />
         </div>
 
         {errorMsg && (

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   GameReviewDTO,
   ThemeId,
@@ -8,16 +8,29 @@ import type {
 import { Home, LogOut, Swords, Trophy, User, Users } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { CrossedPawnsLogo } from './components/CrossedPawnsLogo.tsx';
-import { FriendsPage } from './components/FriendsPage.tsx';
-import { GameReviewPage } from './components/GameReviewPage.tsx';
-import { GameRoomPage } from './components/GameRoomPage.tsx';
 import { HomePage } from './components/HomePage.tsx';
-import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { LobbyPage } from './components/LobbyPage.tsx';
-import { PracticePage } from './components/PracticePage.tsx';
-import { ProfilePage } from './components/ProfilePage.tsx';
 import { SetPasswordForm } from './components/SetPasswordForm.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
+
+const FriendsPage = lazy(() =>
+  import('./components/FriendsPage.tsx').then((m) => ({ default: m.FriendsPage })),
+);
+const GameReviewPage = lazy(() =>
+  import('./components/GameReviewPage.tsx').then((m) => ({ default: m.GameReviewPage })),
+);
+const GameRoomPage = lazy(() =>
+  import('./components/GameRoomPage.tsx').then((m) => ({ default: m.GameRoomPage })),
+);
+const LeaderboardPage = lazy(() =>
+  import('./components/LeaderboardPage.tsx').then((m) => ({ default: m.LeaderboardPage })),
+);
+const PracticePage = lazy(() =>
+  import('./components/PracticePage.tsx').then((m) => ({ default: m.PracticePage })),
+);
+const ProfilePage = lazy(() =>
+  import('./components/ProfilePage.tsx').then((m) => ({ default: m.ProfilePage })),
+);
 import { ApiError, fetchFollows, syncProfile, updateSettings } from './lib/api.ts';
 import { LanguageSelector, useI18n } from './lib/i18n.tsx';
 import { connectSocket, type TypedClientSocket } from './lib/socket.ts';
@@ -363,6 +376,14 @@ export function App() {
         </div>
       </header>
 
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6">
+            <div className="h-8 w-48 animate-pulse rounded-xl bg-slate-800/80" />
+            <div className="h-72 w-full animate-pulse rounded-3xl bg-slate-800/60" />
+          </div>
+        }
+      >
       {reviewTarget ? (
         <GameReviewPage
           gameId={reviewTarget.gameId}
@@ -450,6 +471,7 @@ export function App() {
           )}
         </>
       )}
+      </Suspense>
 
       {/* Mobile Bottom Navigation Bar */}
       <nav

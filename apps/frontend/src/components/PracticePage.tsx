@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { GameReviewDTO, GameReviewMoveDTO, PromotionPiece } from '@chessing/shared';
 import { ArrowLeft, Bot, Lock, Microscope, Play, RotateCcw, Shuffle, Trophy } from 'lucide-react';
@@ -39,9 +39,13 @@ export function PracticePage({
   const [thinking, setThinking] = useState(false);
   const [showResultModal, setShowResultModal] = useState(false);
   const lastMoveAtRef = useRef(Date.now());
+  const fenRef = useRef(fen);
+  fenRef.current = fen;
+  const workerRef = useRef<Worker | null>(null);
+  const reqIdRef = useRef(0);
 
   const botColor: 'w' | 'b' = playerColor === 'w' ? 'b' : 'w';
-  const chess = new Chess(fen);
+  const chess = useMemo(() => new Chess(fen), [fen]);
   const gameOver = chess.isGameOver();
 
   const statusText = chess.isCheckmate()
@@ -58,16 +62,27 @@ export function PracticePage({
             : `${t('yourTurnWhite').replace(/\(.*\)/, '').trim()} (${t('blackSideLabel')})`
           : t('aiTurnBlack');
 
+  // Keep a reusable Web Worker for PvE minimax so the main UI thread never freezes.
   useEffect(() => {
-    if (!matchStarted) return;
-    const cur = new Chess(fen);
-    if (cur.isGameOver() || cur.turn() !== botColor) return;
+    try {
+      const worker = new Worker(new URL('../lib/bot-worker.ts', import.meta.url), {
+        type: 'module',
+      });
+      workerRef.current = worker;
+      return () => {
+        worker.terminate();
+        workerRef.current = null;
+      };
+    } catch {
+      workerRef.current = null;
+      return undefined;
+    }
+  }, []);
 
-    setThinking(true);
-    const timer = setTimeout(() => {
-      const botMove = pickBotMove(fen, difficulty);
+  const applyBotMove = useCallback(
+    (sourceFen: string, botMove: { from: Square; to: Square; promotion?: string } | null) => {
       if (botMove) {
-        const next = new Chess(fen);
+        const next = new Chess(sourceFen);
         const applied = next.move(botMove);
         const now = Date.now();
         const spent = Math.max(50, now - lastMoveAtRef.current);
@@ -99,48 +114,99 @@ export function PracticePage({
         }
       }
       setThinking(false);
-    }, 320);
+    },
+    [],
+  );
 
-    return () => clearTimeout(timer);
-  }, [fen, difficulty, matchStarted, botColor]);
+  useEffect(() => {
+    if (!matchStarted) return;
+    const cur = new Chess(fen);
+    if (cur.isGameOver() || cur.turn() !== botColor) return;
 
-  function handlePlayerMove(move: { from: Square; to: Square; promotion?: PromotionPiece }) {
-    const next = new Chess(fen);
-    if (next.turn() !== playerColor || next.isGameOver()) return;
-    try {
-      const applied = next.move(move);
-      const now = Date.now();
-      const spent = Math.max(50, now - lastMoveAtRef.current);
-      lastMoveAtRef.current = now;
+    setThinking(true);
+    const requestId = ++reqIdRef.current;
+    let cancelled = false;
+    const worker = workerRef.current;
 
-      setFen(next.fen());
-      setMoves((prev) => {
-        const ply = prev.length + 1;
-        return [
-          ...prev,
-          {
-            ply,
-            moveNumber: Math.ceil(ply / 2),
-            san: applied.san,
-            uci: `${applied.from}${applied.to}${applied.promotion ?? ''}`,
-            fenAfter: next.fen(),
-            timeSpentMs: spent,
-            whiteRemainingMs: 0,
-            blackRemainingMs: 0,
-          },
-        ];
-      });
-      setLastMove({ from: applied.from, to: applied.to });
-      if (next.isGameOver()) {
-        playChessSound(next.isCheckmate() ? 'checkmate' : 'draw');
-        setShowResultModal(true);
-      } else {
-        playSoundForSan(applied.san);
-      }
-    } catch {
-      // Ignore illegal move
+    const handleWorkerMessage = (
+      event: MessageEvent<{
+        id: number;
+        move: { from: Square; to: Square; promotion?: PromotionPiece } | null;
+      }>,
+    ) => {
+      if (cancelled || event.data.id !== requestId) return;
+      applyBotMove(fen, event.data.move);
+    };
+
+    const handleWorkerError = () => {
+      if (cancelled || reqIdRef.current !== requestId) return;
+      applyBotMove(fen, pickBotMove(fen, difficulty));
+    };
+
+    if (worker) {
+      worker.addEventListener('message', handleWorkerMessage);
+      worker.addEventListener('error', handleWorkerError);
     }
-  }
+
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      if (worker) {
+        worker.postMessage({ id: requestId, fen, difficulty });
+      } else {
+        applyBotMove(fen, pickBotMove(fen, difficulty));
+      }
+    }, 100);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (worker) {
+        worker.removeEventListener('message', handleWorkerMessage);
+        worker.removeEventListener('error', handleWorkerError);
+      }
+    };
+  }, [fen, difficulty, matchStarted, botColor, applyBotMove]);
+
+  const handlePlayerMove = useCallback(
+    (move: { from: Square; to: Square; promotion?: PromotionPiece }) => {
+      const next = new Chess(fenRef.current);
+      if (next.turn() !== playerColor || next.isGameOver()) return;
+      try {
+        const applied = next.move(move);
+        const now = Date.now();
+        const spent = Math.max(50, now - lastMoveAtRef.current);
+        lastMoveAtRef.current = now;
+
+        setFen(next.fen());
+        setMoves((prev) => {
+          const ply = prev.length + 1;
+          return [
+            ...prev,
+            {
+              ply,
+              moveNumber: Math.ceil(ply / 2),
+              san: applied.san,
+              uci: `${applied.from}${applied.to}${applied.promotion ?? ''}`,
+              fenAfter: next.fen(),
+              timeSpentMs: spent,
+              whiteRemainingMs: 0,
+              blackRemainingMs: 0,
+            },
+          ];
+        });
+        setLastMove({ from: applied.from, to: applied.to });
+        if (next.isGameOver()) {
+          playChessSound(next.isCheckmate() ? 'checkmate' : 'draw');
+          setShowResultModal(true);
+        } else {
+          playSoundForSan(applied.san);
+        }
+      } catch {
+        // Ignore illegal move
+      }
+    },
+    [playerColor],
+  );
 
   function handleStartMatch() {
     const resolvedSide: 'w' | 'b' =

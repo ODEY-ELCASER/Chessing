@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { PromotionPiece } from '@chessing/shared';
 import { Box, Camera, Cpu, EyeOff, Globe, Palette, Settings, Volume2, VolumeX, X } from 'lucide-react';
@@ -11,8 +11,12 @@ import { useFocusMode } from '../lib/chess-material.ts';
 import { LANGUAGES, useI18n } from '../lib/i18n.tsx';
 import { getPremoveTargets } from '../lib/premove.ts';
 import { isSoundMuted, playChessSound, setSoundMuted } from '../lib/sound.ts';
-import { ChessBoard3D, type BoardArrow, type CameraPreset } from './ChessBoard3D.tsx';
+import type { BoardArrow, CameraPreset } from './ChessBoard3D.tsx';
 import { ChessPieceSvg } from './ChessPieceSvg.tsx';
+
+const ChessBoard3D = lazy(() =>
+  import('./ChessBoard3D.tsx').then((m) => ({ default: m.ChessBoard3D })),
+);
 
 const UNICODE_PIECES: Record<string, string> = {
   wp: '♙',
@@ -54,7 +58,7 @@ function squareToBoardPercent(
   };
 }
 
-export function ChessBoardInteractive({
+export const ChessBoardInteractive = memo(function ChessBoardInteractive({
   fen,
   playerColor,
   interactive,
@@ -646,23 +650,31 @@ export function ChessBoardInteractive({
       {/* 3D WebGL Board or 2D Interactive Board (always LTR coordinate space) */}
       <div dir="ltr">
       {!show2D ? (
-        <ChessBoard3D
-          fen={fen}
-          selectedSquare={selectedSquare}
-          legalTargets={targetSquares}
-          lastMove={lastMove}
-          premove={queuedPremove}
-          markedSquares={markedSquares}
-          arrows={arrows}
-          cameraPreset={cameraPreset}
-          performanceMode={performanceMode}
-          canDragSquare={canDragSquare}
-          onSquareClick={handleSquareClick}
-          onSquareDrop={handleSquareDrop}
-          onRightClickSquare={toggleMarkedSquare}
-          onRightArrow={toggleArrow}
-          onWebGLError={() => setUse2DFallback(true)}
-        />
+        <Suspense
+          fallback={
+            <div className="flex h-[460px] w-full animate-pulse items-center justify-center rounded-2xl border border-slate-700 bg-[#0f172a] text-xs font-semibold text-slate-400 sm:h-[560px]">
+              3D...
+            </div>
+          }
+        >
+          <ChessBoard3D
+            fen={fen}
+            selectedSquare={selectedSquare}
+            legalTargets={targetSquares}
+            lastMove={lastMove}
+            premove={queuedPremove}
+            markedSquares={markedSquares}
+            arrows={arrows}
+            cameraPreset={cameraPreset}
+            performanceMode={performanceMode}
+            canDragSquare={canDragSquare}
+            onSquareClick={handleSquareClick}
+            onSquareDrop={handleSquareDrop}
+            onRightClickSquare={toggleMarkedSquare}
+            onRightArrow={toggleArrow}
+            onWebGLError={() => setUse2DFallback(true)}
+          />
+        </Suspense>
       ) : (
         <div
           ref={board2DRef}
@@ -839,4 +851,4 @@ export function ChessBoardInteractive({
       )}
     </div>
   );
-}
+});

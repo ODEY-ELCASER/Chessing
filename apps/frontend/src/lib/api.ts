@@ -22,6 +22,19 @@ import type {
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
+interface CacheEntry {
+  data: unknown;
+  expiresAt: number;
+}
+
+const GET_CACHE = new Map<string, CacheEntry>();
+const IN_FLIGHT = new Map<string, Promise<unknown>>();
+const DEFAULT_GET_TTL_MS = 12_000;
+
+export function clearApiCache(): void {
+  GET_CACHE.clear();
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -35,9 +48,55 @@ export class ApiError extends Error {
 
 export async function apiFetch<T>(
   path: string,
-  init?: RequestInit & { token?: string },
+  init?: RequestInit & { token?: string; cacheTtlMs?: number },
 ): Promise<T> {
-  const { token, headers, ...rest } = init ?? {};
+  const { token, headers, cacheTtlMs, ...rest } = init ?? {};
+  const method = (rest.method ?? 'GET').toUpperCase();
+
+  if (method !== 'GET') {
+    GET_CACHE.clear();
+  } else {
+    const ttl = cacheTtlMs ?? DEFAULT_GET_TTL_MS;
+    const cacheKey = `${token ? 'auth:' : 'pub:'}${path}`;
+    const cached = GET_CACHE.get(cacheKey);
+    if (ttl > 0 && cached && cached.expiresAt > Date.now()) {
+      return cached.data as T;
+    }
+    const pending = IN_FLIGHT.get(cacheKey);
+    if (pending) {
+      return pending as Promise<T>;
+    }
+    const reqPromise = (async () => {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...headers,
+        },
+        ...rest,
+      });
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
+        throw new ApiError(
+          res.status,
+          body?.error?.code ?? 'REQUEST_FAILED',
+          body?.error?.message ?? `Request failed (${res.status})`,
+        );
+      }
+
+      const json = (await res.json()) as T;
+      if (ttl > 0) {
+        GET_CACHE.set(cacheKey, { data: json, expiresAt: Date.now() + ttl });
+      }
+      return json;
+    })().finally(() => {
+      IN_FLIGHT.delete(cacheKey);
+    });
+    IN_FLIGHT.set(cacheKey, reqPromise);
+    return reqPromise;
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
     headers: {
       'Content-Type': 'application/json',
