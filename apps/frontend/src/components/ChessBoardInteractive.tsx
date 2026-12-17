@@ -109,14 +109,14 @@ export function ChessBoardInteractive({
 
   // 2D Drag & right-click pointer state
   const board2DRef = useRef<HTMLDivElement | null>(null);
+  const dragGhostRef = useRef<HTMLDivElement | null>(null);
+  const dragPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [drag2D, setDrag2D] = useState<{
     from: Square;
     pieceType: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
     color: 'w' | 'b';
     startX: number;
     startY: number;
-    x: number;
-    y: number;
     active: boolean;
   } | null>(null);
   const rightDown2DRef = useRef<Square | null>(null);
@@ -286,7 +286,7 @@ export function ChessBoardInteractive({
   }
 
   const show2D = use2DFallback;
-  const board = chess.board();
+  const board = useMemo(() => chess.board(), [chess]);
   const flipped = cameraPreset === 'black';
 
   function get2DSquareFromClient(clientX: number, clientY: number): Square | null {
@@ -326,14 +326,13 @@ export function ChessBoardInteractive({
       } catch {
         // Ignore capture errors
       }
+      dragPosRef.current = { x: e.clientX, y: e.clientY };
       setDrag2D({
         from: sq,
         pieceType: cell.type,
         color: cell.color,
         startX: e.clientX,
         startY: e.clientY,
-        x: e.clientX,
-        y: e.clientY,
         active: false,
       });
       return;
@@ -344,17 +343,16 @@ export function ChessBoardInteractive({
 
   function handle2DPointerMove(e: PointerEvent<HTMLDivElement>) {
     if (!drag2D) return;
-    const moved = Math.hypot(e.clientX - drag2D.startX, e.clientY - drag2D.startY);
-    setDrag2D((prev) =>
-      prev
-        ? {
-            ...prev,
-            x: e.clientX,
-            y: e.clientY,
-            active: prev.active || moved > 6,
-          }
-        : null,
-    );
+    dragPosRef.current = { x: e.clientX, y: e.clientY };
+    if (dragGhostRef.current) {
+      dragGhostRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
+    }
+    if (!drag2D.active) {
+      const moved = Math.hypot(e.clientX - drag2D.startX, e.clientY - drag2D.startY);
+      if (moved > 6) {
+        setDrag2D((prev) => (prev && !prev.active ? { ...prev, active: true } : prev));
+      }
+    }
   }
 
   function handle2DPointerUp(e: PointerEvent<HTMLDivElement>) {
@@ -793,8 +791,11 @@ export function ChessBoardInteractive({
       {/* Floating dragged piece ghost for 2D Drag & Drop */}
       {drag2D?.active && (
         <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 select-none"
-          style={{ left: drag2D.x, top: drag2D.y }}
+          ref={dragGhostRef}
+          className="pointer-events-none fixed top-0 left-0 z-50 will-change-transform select-none"
+          style={{
+            transform: `translate3d(${dragPosRef.current.x}px, ${dragPosRef.current.y}px, 0) translate(-50%, -50%)`,
+          }}
         >
           <ChessPieceSvg
             color={drag2D.color}

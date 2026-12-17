@@ -80,6 +80,13 @@ export function GameRoomPage({
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [rightTab, setRightTab] = useState<'moves' | 'chat'>('moves');
   const [unreadChat, setUnreadChat] = useState(0);
+  const [optimistic, setOptimistic] = useState<{
+    fen: string;
+    turn: 'w' | 'b';
+    lastMove: { from: Square; to: Square };
+    san: string;
+  } | null>(null);
+  const optimisticSanRef = useRef<string | null>(null);
   const lastLowTimeSecRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -120,11 +127,20 @@ export function GameRoomPage({
       setLastSyncAt(Date.now());
       setIncomingDrawFrom(null);
       setErrorMsg(null);
-      playSoundForSan(m.san);
+      const alreadyPlayed = optimisticSanRef.current === m.san;
+      optimisticSanRef.current = null;
+      setOptimistic(null);
+      if (!alreadyPlayed) {
+        playSoundForSan(m.san);
+      }
     };
 
     const onMoveRejected = (err: { gameId: string; code: string; message: string }) => {
-      if (err.gameId === gameId) setErrorMsg(err.message);
+      if (err.gameId === gameId) {
+        optimisticSanRef.current = null;
+        setOptimistic(null);
+        setErrorMsg(err.message);
+      }
     };
 
     const onDrawOffered = ({ gameId: gid, by }: { gameId: string; by: 'w' | 'b' }) => {
@@ -278,9 +294,29 @@ export function GameRoomPage({
     : null;
 
   function handleMove(move: { from: Square; to: Square; promotion?: PromotionPiece }) {
-    if (!socket || isSpectator || ended) return;
+    if (!socket || !game || isSpectator || ended) return;
+    try {
+      const localChess = new Chess(game.fen);
+      const applied = localChess.move(move);
+      if (applied) {
+        optimisticSanRef.current = applied.san;
+        setOptimistic({
+          fen: localChess.fen(),
+          turn: localChess.turn(),
+          lastMove: { from: move.from, to: move.to },
+          san: applied.san,
+        });
+        playSoundForSan(applied.san);
+      }
+    } catch {
+      // Fall back to server validation
+    }
     socket.emit('game:move', { gameId, ...move }, (ack) => {
-      if (!ack.ok) setErrorMsg(ack.message);
+      if (!ack.ok) {
+        optimisticSanRef.current = null;
+        setOptimistic(null);
+        setErrorMsg(ack.message);
+      }
     });
   }
 
@@ -290,16 +326,19 @@ export function GameRoomPage({
     setChatInput('');
   }
 
-  const displayFen = historySnapshot ? historySnapshot.fen : game.fen;
-  const displayLastMove = historySnapshot ? historySnapshot.lastMove : lastMove;
+  const displayFen = historySnapshot ? historySnapshot.fen : (optimistic?.fen ?? game.fen);
+  const displayLastMove = historySnapshot
+    ? historySnapshot.lastMove
+    : (optimistic?.lastMove ?? lastMove);
+  const effectiveTurn = optimistic?.turn ?? game.turn;
   const isViewingHistory = historySnapshot !== null && historySnapshot.ply < game.moves.length;
 
   const topPlayer = myColor === 'b' ? game.white : game.black;
   const bottomPlayer = myColor === 'b' ? game.black : game.white;
   const topClock = myColor === 'b' ? whiteClock : blackClock;
   const bottomClock = myColor === 'b' ? blackClock : whiteClock;
-  const topActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'w' : 'b');
-  const bottomActive = game.status === 'ACTIVE' && game.turn === (myColor === 'b' ? 'b' : 'w');
+  const topActive = game.status === 'ACTIVE' && effectiveTurn === (myColor === 'b' ? 'w' : 'b');
+  const bottomActive = game.status === 'ACTIVE' && effectiveTurn === (myColor === 'b' ? 'b' : 'w');
 
   const { whiteLead, blackLead, capturedByWhite, capturedByBlack } =
     computeMaterialAndCaptures(displayFen);
