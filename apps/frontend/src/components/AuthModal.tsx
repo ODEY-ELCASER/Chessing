@@ -62,10 +62,12 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         });
         if (signUpError) throw signUpError;
         if (data.session) {
-          onClose();
-        } else {
-          setInfo(t('registerCheckEmail'));
+          await supabase.auth.signOut();
         }
+        setPassword('');
+        setConfirmPassword('');
+        setMode('login');
+        setInfo(t('registerCheckEmail'));
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('authFailed'));
