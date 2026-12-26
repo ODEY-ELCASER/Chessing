@@ -24,6 +24,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Сицилианская защита: вариант Найдорфа',
       zh: '西西里防御：纳伊道夫变例',
       de: 'Sizilianische Verteidigung: Najdorf-Variante',
+      fr: 'Défense sicilienne : variante Najdorf',
+      ko: '시실리안 디펜스: 나이도르프 바리에이션',
+      ku: 'Parastina Sîcîlyayê: Varyanta Najdorf',
     },
   },
   {
@@ -36,6 +39,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Сицилианская защита: вариант дракона',
       zh: '西西里防御：龙式变例',
       de: 'Sizilianische Verteidigung: Drachenvariante',
+      fr: 'Défense sicilienne : variante du dragon',
+      ko: '시실리안 디펜스: 드래곤 바리에이션',
+      ku: 'Parastina Sîcîlyayê: Varyanta Ejderha',
     },
   },
   {
@@ -48,6 +54,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Открытая сицилианская защита',
       zh: '开放式西西里防御',
       de: 'Offene Sizilianische Verteidigung',
+      fr: 'Défense sicilienne : ouverte',
+      ko: '시실리안 디펜스: 오픈',
+      ku: 'Parastina Sîcîlyayê: Vekirî',
     },
   },
   {
@@ -60,6 +69,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Закрытая сицилианская защита',
       zh: '封闭式西西里防御',
       de: 'Geschlossenes Sizilianisch',
+      fr: 'Défense sicilienne : fermée',
+      ko: '시실리안 디펜스: 클로즈드',
+      ku: 'Parastina Sîcîlyayê: Girtî',
     },
   },
   {
@@ -72,6 +84,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Сицилианская защита: вариант Алапина',
       zh: '西西里防御：阿拉平变例',
       de: 'Sizilianisch: Alapin-Variante',
+      fr: 'Défense sicilienne : variante Alapine',
+      ko: '시실리안 디펜스: 알라핀 바리에이션',
+      ku: 'Parastina Sîcîlyayê: Varyanta Alapin',
     },
   },
   {
@@ -84,6 +99,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Сицилианская защита',
       zh: '西西里防御',
       de: 'Sizilianische Verteidigung',
+      fr: 'Défense sicilienne',
+      ko: '시실리안 디펜스',
+      ku: 'Parastina Sîcîlyayê',
     },
   },
   {
@@ -96,6 +114,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Испанская партия: защита Морфи',
       zh: '西班牙开局：墨菲防御',
       de: 'Spanische Eröffnung: Morphy-Verteidigung',
+      fr: 'Partie espagnole : défense Morphy',
+      ko: '루이 로페즈: 모피 디펜스',
+      ku: 'Vekirina Îspanyayê (Ruy Lopez): Parastina Morphy',
     },
   },
   {
@@ -108,6 +129,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Испанская партия: берлинская защита',
       zh: '西班牙开局：柏林防御',
       de: 'Spanische Eröffnung: Berliner Verteidigung',
+      fr: 'Partie espagnole : défense berlinoise',
+      ko: '루이 로페즈: 베를린 디펜스',
+      ku: 'Vekirina Îspanyayê: Parastina Berlînê',
     },
   },
   {
@@ -120,6 +144,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Испанская партия',
       zh: '西班牙开局',
       de: 'Spanische Eröffnung',
+      fr: 'Partie espagnole (Ruy Lopez)',
+      ko: '루이 로페즈 (스페니시 오프닝)',
+      ku: 'Vekirina Îspanyayê (Ruy Lopez)',
     },
   },
   {
@@ -132,6 +159,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Итальянская партия: тишайшая игра',
       zh: '意大利开局：安静变例',
       de: 'Italienische Partie: Giuoco Piano',
+      fr: 'Partie italienne : Giuoco Piano',
+      ko: '이탈리안 게임: 지우코 피아노',
+      ku: 'Vekirina Îtalyayê: Giuoco Piano',
     },
   },
   {
@@ -144,6 +174,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита двух коней',
       zh: '双马防御',
       de: 'Zweispringerspiel im Nachzuge',
+      fr: 'Partie italienne : défense des deux cavaliers',
+      ko: '이탈리안 게임: 투 나이츠 디펜스',
+      ku: 'Vekirina Îtalyayê: Parastina Du Hespan',
     },
   },
   {
@@ -156,6 +189,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Итальянская партия',
       zh: '意大利开局',
       de: 'Italienische Partie',
+      fr: 'Partie italienne',
+      ko: '이탈리안 게임',
+      ku: 'Vekirina Îtalyayê',
     },
   },
   {
@@ -168,6 +204,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Шотландская партия',
       zh: '苏格兰开局',
       de: 'Schottische Partie',
+      fr: 'Partie écossaise',
+      ko: '스카치 게임',
+      ku: 'Vekirina Skotlandî',
     },
   },
   {
@@ -180,6 +219,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Русская партия',
       zh: '彼得罗夫防御（俄罗斯防御）',
       de: 'Russische Verteidigung',
+      fr: 'Défense Petrov (Partie russe)',
+      ko: '페트로프 디펜스',
+      ku: 'Parastina Petrov (Lîstika Rûsî)',
     },
   },
   {
@@ -192,6 +234,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Филидора',
       zh: '菲利道尔防御',
       de: 'Philidor-Verteidigung',
+      fr: 'Défense Philidor',
+      ko: '필리도어 디펜스',
+      ku: 'Parastina Philidor',
     },
   },
   {
@@ -204,6 +249,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Королевский гамбит',
       zh: '王翼弃兵',
       de: 'Königsgambit',
+      fr: 'Gambit du roi',
+      ko: '킹스 갬빗',
+      ku: 'Gambîta Şah',
     },
   },
   {
@@ -216,6 +264,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Венская партия',
       zh: '维也纳开局',
       de: 'Wiener Partie',
+      fr: 'Partie viennoise',
+      ko: '비엔나 게임',
+      ku: 'Vekirina Viyanayê',
     },
   },
   {
@@ -228,6 +279,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Дебют королевской пешки',
       zh: '王兵开局',
       de: 'Königsbauernspiel',
+      fr: 'Début du pion roi',
+      ko: '킹스 폰 게임',
+      ku: 'Lîstika Piyona Şah',
     },
   },
   {
@@ -240,6 +294,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Французская защита',
       zh: '法兰西防御',
       de: 'Französische Verteidigung',
+      fr: 'Défense française',
+      ko: '프렌치 디펜스',
+      ku: 'Parastina Fransayê',
     },
   },
   {
@@ -252,6 +309,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Французская защита',
       zh: '法兰西防御',
       de: 'Französische Verteidigung',
+      fr: 'Défense française',
+      ko: '프렌치 디펜스',
+      ku: 'Parastina Fransayê',
     },
   },
   {
@@ -264,6 +324,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Каро — Канн',
       zh: '卡罗-康防御',
       de: 'Caro-Kann-Verteidigung',
+      fr: 'Défense Caro-Kann',
+      ko: '카로-칸 디펜스',
+      ku: 'Parastina Caro-Kann',
     },
   },
   {
@@ -276,6 +339,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Каро — Канн',
       zh: '卡罗-康防御',
       de: 'Caro-Kann-Verteidigung',
+      fr: 'Défense Caro-Kann',
+      ko: '카로-칸 디펜스',
+      ku: 'Parastina Caro-Kann',
     },
   },
   {
@@ -288,6 +354,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Скандинавская защита',
       zh: '斯堪的纳维亚防御',
       de: 'Skandinavische Verteidigung',
+      fr: 'Défense scandinave',
+      ko: '스칸디나비안 디펜스',
+      ku: 'Parastina Skandînavyayê',
     },
   },
   {
@@ -300,6 +369,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Алехина',
       zh: '阿廖欣防御',
       de: 'Aljechin-Verteidigung',
+      fr: 'Défense Alekhine',
+      ko: '알레힌 디펜스',
+      ku: 'Parastina Alekhine',
     },
   },
   {
@@ -312,6 +384,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Пирца — Уфимцева',
       zh: '皮尔茨防御',
       de: 'Pirc-Verteidigung',
+      fr: 'Défense Pirc',
+      ko: '피르츠 디펜스',
+      ku: 'Parastina Pirc',
     },
   },
   {
@@ -324,6 +399,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Современная защита',
       zh: '现代防御',
       de: 'Moderne Verteidigung',
+      fr: 'Défense moderne',
+      ko: '모던 디펜스',
+      ku: 'Parastina Nûjen',
     },
   },
   {
@@ -336,6 +414,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Ход королевской пешкой',
       zh: '王兵开局',
       de: 'Königsbauern-Eröffnung',
+      fr: 'Ouverture du pion roi',
+      ko: '킹스 폰 오프닝',
+      ku: 'Vekirina Piyona Şah',
     },
   },
   {
@@ -348,6 +429,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Отказанный ферзевый гамбит',
       zh: '拒后翼弃兵',
       de: 'Abgelehntes Damengambit',
+      fr: 'Gambit dame refusé',
+      ko: '퀸즈 갬빗 디클라인드',
+      ku: 'Gambîta Wezîr a Redkirî',
     },
   },
   {
@@ -360,6 +444,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Принятый ферзевый гамбит',
       zh: '接受后翼弃兵',
       de: 'Angenommenes Damengambit',
+      fr: 'Gambit dame accepté',
+      ko: '퀸즈 갬빗 억셉티드',
+      ku: 'Gambîta Wezîr a Pejirandî',
     },
   },
   {
@@ -372,6 +459,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Славянская защита',
       zh: '斯拉夫防御',
       de: 'Slawische Verteidigung',
+      fr: 'Défense slave',
+      ko: '슬라브 디펜스',
+      ku: 'Parastina Slavî',
     },
   },
   {
@@ -384,6 +474,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Ферзевый гамбит',
       zh: '后翼弃兵',
       de: 'Damengambit',
+      fr: 'Gambit dame',
+      ko: '퀸즈 갬빗',
+      ku: 'Gambîta Wezîr',
     },
   },
   {
@@ -396,6 +489,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Лондонская система',
       zh: '伦敦体系',
       de: 'Londoner System',
+      fr: 'Système de Londres',
+      ko: '런던 시스템',
+      ku: 'Sîstema Londonê',
     },
   },
   {
@@ -408,6 +504,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Нимцовича',
       zh: '尼姆佐-印度防御',
       de: 'Nimzo-Indische Verteidigung',
+      fr: 'Défense nimzo-indienne',
+      ko: '님조-인디언 디펜스',
+      ku: 'Parastina Nimzo-Hindî',
     },
   },
   {
@@ -420,6 +519,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Грюнфельда',
       zh: '格林菲尔德防御',
       de: 'Grünfeld-Indische Verteidigung',
+      fr: 'Défense Grünfeld',
+      ko: '그륀펠트 디펜스',
+      ku: 'Parastina Grünfeld',
     },
   },
   {
@@ -432,6 +534,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Староиндийская защита',
       zh: '王翼印度防御',
       de: 'Königsindische Verteidigung',
+      fr: 'Défense est-indienne',
+      ko: '킹스 인디언 디펜스',
+      ku: 'Parastina Şah-Hindî',
     },
   },
   {
@@ -444,6 +549,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Бенони',
       zh: '别诺尼防御',
       de: 'Benoni-Verteidigung',
+      fr: 'Défense Benoni',
+      ko: '베노니 디펜스',
+      ku: 'Parastina Benoni',
     },
   },
   {
@@ -456,6 +564,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Лондонская система',
       zh: '伦敦体系',
       de: 'Londoner System',
+      fr: 'Système de Londres',
+      ko: '런던 시스템',
+      ku: 'Sîstema Londonê',
     },
   },
   {
@@ -468,6 +579,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Голландская защита',
       zh: '荷兰防御',
       de: 'Holländische Verteidigung',
+      fr: 'Défense hollandaise',
+      ko: '더치 디펜스',
+      ku: 'Parastina Holandayê',
     },
   },
   {
@@ -480,6 +594,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Дебют ферзевой пешки',
       zh: '后兵开局',
       de: 'Damenbauernspiel',
+      fr: 'Ouverture du pion dame',
+      ko: '퀸즈 폰 오프닝',
+      ku: 'Vekirina Piyona Wezîr',
     },
   },
   {
@@ -492,6 +609,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Английское начало',
       zh: '英国式开局',
       de: 'Englische Eröffnung',
+      fr: 'Ouverture anglaise',
+      ko: '잉글리시 오프닝',
+      ku: 'Vekirina Îngilîzî',
     },
   },
   {
@@ -504,6 +624,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Дебют Рети',
       zh: '列蒂开局',
       de: 'Réti-Eröffnung',
+      fr: 'Ouverture Réti / Zukertort',
+      ko: '레티 / 주커토르트 오프닝',
+      ku: 'Vekirina Réti / Zukertort',
     },
   },
   {
@@ -516,6 +639,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Дебют Бёрда',
       zh: '伯德开局',
       de: 'Bird-Eröffnung',
+      fr: 'Ouverture Bird',
+      ko: '버드 오프닝',
+      ku: 'Vekirina Bird',
     },
   },
   {
@@ -528,6 +654,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Испанская партия: контратака Маршалла',
       zh: '西班牙开局：马歇尔弃兵',
       de: 'Spanische Eröffnung: Marshall-Angriff',
+      fr: 'Partie espagnole : attaque Marshall',
+      ko: '루이 로페즈: 마샬 어택',
+      ku: 'Vekirina Îspanyayê: Êrîşa Marshall',
     },
   },
   {
@@ -540,6 +669,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Испанская партия: закрытый вариант',
       zh: '西班牙开局：封闭防御',
       de: 'Spanische Eröffnung: Geschlossene Verteidigung',
+      fr: 'Partie espagnole : défense fermée',
+      ko: '루이 로페즈: 클로즈드 디펜스',
+      ku: 'Vekirina Îspanyayê: Parastina Girtî',
     },
   },
   {
@@ -552,6 +684,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Итальянская партия: гамбит Эванса',
       zh: '意大利开局：埃文斯弃兵',
       de: 'Italienische Partie: Evans-Gambit',
+      fr: 'Partie italienne : gambit Evans',
+      ko: '이탈리안 게임: 에반스 갬빗',
+      ku: 'Vekirina Îtalyayê: Gambîta Evans',
     },
   },
   {
@@ -564,6 +699,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита двух коней: атака Фрида Ливера',
       zh: '双马防御：炸猪肝攻击',
       de: 'Zweispringerspiel: Fegatello-Angriff',
+      fr: 'Partie italienne : attaque Fegatello (Fried Liver)',
+      ko: '이탈리안 게임: 프라이드 리버 어택',
+      ku: 'Vekirina Îtalyayê: Êrîşa Fried Liver',
     },
   },
   {
@@ -576,6 +714,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Сицилианская защита: Найдорф — английская атака',
       zh: '西西里防御：纳伊道夫 — 英格兰攻击',
       de: 'Sizilianisch: Najdorf — Englischer Angriff',
+      fr: 'Défense sicilienne : Najdorf — attaque anglaise',
+      ko: '시실리안 디펜스: 나이도르프 — 잉글리시 어택',
+      ku: 'Parastina Sîcîlyayê: Najdorf — Êrîşa Îngilîzî',
     },
   },
   {
@@ -588,6 +729,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Сицилианская защита: схевенингенский вариант',
       zh: '西西里防御：舍维宁根变例',
       de: 'Sizilianisch: Scheveninger Variante',
+      fr: 'Défense sicilienne : variante Scheveningen',
+      ko: '시실리안 디펜스: 스헤베닝언 바리에이션',
+      ku: 'Parastina Sîcîlyayê: Varyanta Scheveningen',
     },
   },
   {
@@ -600,6 +744,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Французская защита: вариант Винавера',
       zh: '法兰西防御：维纳维尔变例',
       de: 'Französische Verteidigung: Winawer-Variante',
+      fr: 'Défense française : variante Winawer',
+      ko: '프렌치 디펜스: 위나워 바리에이션',
+      ku: 'Parastina Fransayê: Varyanta Winawer',
     },
   },
   {
@@ -612,6 +759,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Защита Каро-Канн: классический вариант',
       zh: '卡罗-康防御：古典变例',
       de: 'Caro-Kann: Klassische Variante',
+      fr: 'Défense Caro-Kann : variante classique',
+      ko: '카로-칸 디펜스: 클래시컬 바리에이션',
+      ku: 'Parastina Caro-Kann: Varyanta Klasîk',
     },
   },
   {
@@ -624,6 +774,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Отказанный ферзевый гамбит: ортодоксальная защита',
       zh: '后翼弃兵拒受：正统防御',
       de: 'Abgelehntes Damengambit: Orthodoxe Verteidigung',
+      fr: 'Gambit dame refusé : défense orthodoxe',
+      ko: '퀸즈 갬빗 디클라인드: 정통 디펜스',
+      ku: 'Gambîta Wezîr (Redkirî): Parastina Ortodoks',
     },
   },
   {
@@ -636,6 +789,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Славянская защита: основной вариант',
       zh: '斯拉夫防御：主变例',
       de: 'Slawische Verteidigung: Hauptvariante',
+      fr: 'Défense slave : ligne principale',
+      ko: '슬라브 디펜스: 메인 라인',
+      ku: 'Parastina Slavî: Xeta Sereke',
     },
   },
   {
@@ -648,6 +804,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Каталонское начало',
       zh: '加泰罗尼亚开局',
       de: 'Katalanische Eröffnung',
+      fr: 'Ouverture catalane',
+      ko: '카탈란 오프닝',
+      ku: 'Vekirina Katalanî',
     },
   },
   {
@@ -660,6 +819,9 @@ const OPENINGS: OpeningEntry[] = [
       ru: 'Староиндийская защита: классический вариант',
       zh: '王翼印度防御：古典变例',
       de: 'Königsindische Verteidigung: Klassische Variante',
+      fr: 'Défense est-indienne : variante classique',
+      ko: '킹스 인디언 디펜스: 클래시컬 바리에이션',
+      ku: 'Parastina Şah-Hindî: Varyanta Klasîk',
     },
   },
 ];
